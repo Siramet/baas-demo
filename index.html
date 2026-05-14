@@ -1,0 +1,3768 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BaaS Demo — Smart Green Thailand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+/* ============================================================
+   CSS VARIABLES — THEMES
+   ============================================================ */
+:root {
+  --transition: 0.3s ease;
+}
+
+[data-theme="dark"] {
+  --bg-base:       #0d0f18;
+  --bg-surface:    #13162a;
+  --bg-card:       #1a1e35;
+  --bg-hover:      #1f2440;
+  --bg-input:      #111428;
+  --border:        rgba(255,255,255,0.07);
+  --border-accent: rgba(0,196,106,0.3);
+  --text-primary:  #f0f2ff;
+  --text-secondary:#8b90b8;
+  --text-muted:    #4a4f72;
+  --accent:        #00c46a;
+  --accent-dim:    rgba(0,196,106,0.15);
+  --accent-glow:   rgba(0,196,106,0.25);
+  --red:           #ff4d6a;
+  --red-dim:       rgba(255,77,106,0.15);
+  --amber:         #ffb300;
+  --amber-dim:     rgba(255,179,0,0.15);
+  --blue:          #4d9fff;
+  --blue-dim:      rgba(77,159,255,0.15);
+  --purple:        #a78bfa;
+  --purple-dim:    rgba(167,139,250,0.15);
+  --sidebar-w:     240px;
+  --topbar-h:      64px;
+  --scenebar-h:    80px;
+  --shadow:        0 4px 24px rgba(0,0,0,0.4);
+  --shadow-sm:     0 2px 8px rgba(0,0,0,0.3);
+}
+
+[data-theme="light"] {
+  --bg-base:       #f0f2f8;
+  --bg-surface:    #ffffff;
+  --bg-card:       #ffffff;
+  --bg-hover:      #f5f7ff;
+  --bg-input:      #f5f7ff;
+  --border:        rgba(0,0,0,0.08);
+  --border-accent: rgba(0,168,85,0.3);
+  --text-primary:  #0d0f18;
+  --text-secondary:#5a607a;
+  --text-muted:    #9ba0bc;
+  --accent:        #00a855;
+  --accent-dim:    rgba(0,168,85,0.1);
+  --accent-glow:   rgba(0,168,85,0.2);
+  --red:           #e02040;
+  --red-dim:       rgba(224,32,64,0.1);
+  --amber:         #d4860a;
+  --amber-dim:     rgba(212,134,10,0.1);
+  --blue:          #1a6fd4;
+  --blue-dim:      rgba(26,111,212,0.1);
+  --purple:        #7c3aed;
+  --purple-dim:    rgba(124,58,237,0.1);
+  --sidebar-w:     240px;
+  --topbar-h:      64px;
+  --scenebar-h:    80px;
+  --shadow:        0 4px 24px rgba(0,0,0,0.08);
+  --shadow-sm:     0 2px 8px rgba(0,0,0,0.06);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: background var(--transition), color var(--transition);
+}
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+.topbar {
+  height: var(--topbar-h);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  z-index: 100;
+}
+
+.topbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.topbar-logo-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--accent);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.topbar-logo-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.topbar-brand {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+}
+
+.topbar-divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+}
+
+.topbar-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid var(--border-accent);
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+
+.topbar-spacer { flex: 1; }
+
+.topbar-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+/* Theme Toggle */
+.theme-toggle {
+  display: flex;
+  gap: 2px;
+}
+
+.theme-btn {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: inherit;
+  letter-spacing: 0.2px;
+}
+
+.theme-btn:hover {
+  color: var(--text-secondary);
+}
+
+.theme-btn.active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Lang Toggle */
+.lang-toggle {
+  display: flex;
+  gap: 2px;
+}
+.lang-btn {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: inherit;
+  letter-spacing: 0.2px;
+}
+.lang-btn:hover {
+  color: var(--text-secondary);
+}
+.lang-btn.active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Settings Button */
+.btn-settings {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+}
+
+.btn-settings:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ============================================================
+   SCENE BAR
+   ============================================================ */
+.scenebar {
+  height: var(--scenebar-h);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 8px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.scenebar::-webkit-scrollbar { display: none; }
+
+.scene-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  margin-right: 8px;
+}
+
+.scene-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+  font-family: inherit;
+  min-width: 110px;
+}
+
+.scene-btn:hover {
+  border-color: var(--border-accent);
+  color: var(--text-primary);
+}
+
+.scene-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.scene-btn.penalty {
+  border-color: var(--amber-dim);
+}
+
+.scene-btn.penalty.active {
+  border-color: var(--amber);
+  background: var(--amber-dim);
+  color: var(--amber);
+}
+
+.scene-icon { font-size: 18px; }
+.scene-title { font-size: 11px; font-weight: 600; }
+
+.scene-arrow {
+  color: var(--text-muted);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   MAIN LAYOUT
+   ============================================================ */
+.app-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ============================================================
+   TAB SIDEBAR
+   ============================================================ */
+.tab-sidebar {
+  width: var(--sidebar-w);
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: 16px 0;
+  overflow-y: auto;
+}
+
+.tab-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--text-muted);
+  padding: 8px 20px 4px;
+}
+
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  width: 100%;
+  border-left: 3px solid transparent;
+}
+
+.tab-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.tab-btn.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+.tab-icon {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.tab-info { flex: 1; }
+.tab-name { font-size: 13px; font-weight: 600; line-height: 1; margin-bottom: 2px; }
+.tab-device { font-size: 10px; color: var(--text-muted); font-weight: 400; }
+
+.tab-report-badge {
+  font-size: 9px;
+  font-weight: 700;
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 1px solid var(--border-accent);
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.3px;
+}
+
+/* ============================================================
+   SCREEN AREA
+   ============================================================ */
+.screen-area {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.screen-panel {
+  display: none;
+  flex: 1;
+  overflow: hidden;
+}
+
+.screen-panel.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Screen Header */
+.screen-header {
+  padding: 16px 24px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.screen-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.screen-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.screen-header-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+/* Export Button */
+.btn-export {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn-export:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+
+.btn-export:active { transform: translateY(0); }
+
+/* Screen Content */
+.screen-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.screen-content::-webkit-scrollbar { width: 6px; }
+.screen-content::-webkit-scrollbar-track { background: transparent; }
+.screen-content::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.kpi-grid-4 { grid-template-columns: repeat(4, 1fr); }
+.kpi-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.kpi-grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+.kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  transition: all var(--transition);
+}
+
+.kpi-card:hover {
+  border-color: var(--border-accent);
+  transform: translateY(-1px);
+}
+
+.kpi-icon {
+  font-size: 22px;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-value.green  { color: var(--accent); }
+.kpi-value.red    { color: var(--red); }
+.kpi-value.amber  { color: var(--amber); }
+
+.kpi-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.kpi-trend {
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 6px;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+.kpi-trend.up   { background: var(--accent-dim); color: var(--accent); }
+.kpi-trend.down { background: var(--red-dim);    color: var(--red); }
+
+/* Grid Layout */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+/* Chart Container */
+.chart-wrap {
+  position: relative;
+  height: 220px;
+}
+
+/* Table */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table thead th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table tbody td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.data-table tbody tr:hover td {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.data-table tbody tr:last-child td { border-bottom: none; }
+
+/* Status Badge */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-green  { background: var(--accent-dim); color: var(--accent); }
+.badge-red    { background: var(--red-dim);    color: var(--red); }
+.badge-amber  { background: var(--amber-dim);  color: var(--amber); }
+.badge-blue   { background: var(--blue-dim);   color: var(--blue); }
+.badge-purple { background: var(--purple-dim); color: var(--purple); }
+
+/* Battery Bar */
+.bat-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bat-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bat-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.6s ease;
+}
+
+.bat-fill.high   { background: var(--accent); }
+.bat-fill.medium { background: var(--amber); }
+.bat-fill.low    { background: var(--red); }
+
+.bat-pct {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  min-width: 34px;
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+/* Progress Bar */
+.progress-wrap { margin-bottom: 12px; }
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.progress-bar {
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transition: width 0.8s ease;
+}
+
+/* Alert Banner */
+.alert-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.alert-banner.red    { background: var(--red-dim);   border: 1px solid var(--red);   color: var(--red); }
+.alert-banner.amber  { background: var(--amber-dim); border: 1px solid var(--amber); color: var(--amber); }
+.alert-banner.green  { background: var(--accent-dim);border: 1px solid var(--accent);color: var(--accent); }
+
+/* Revenue Split Viz */
+.split-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.split-row:last-child { border-bottom: none; }
+
+.split-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.split-name { flex: 1; font-size: 13px; color: var(--text-secondary); }
+.split-amount { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.split-pct { font-size: 12px; color: var(--text-muted); min-width: 36px; text-align: right; }
+
+/* ============================================================
+   DEVICE FRAMES
+   ============================================================ */
+.device-frame-phone {
+  background: var(--bg-base);
+  border: 3px solid var(--border);
+  border-radius: 36px;
+  width: 320px;
+  min-height: 580px;
+  margin: 0 auto;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+
+.device-notch {
+  width: 100px;
+  height: 24px;
+  background: var(--bg-base);
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 10;
+}
+
+.device-frame-tablet-land {
+  background: var(--bg-base);
+  border: 3px solid var(--border);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+/* ============================================================
+   MAP
+   ============================================================ */
+#fleet-map {
+  height: 280px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.leaflet-container {
+  background: var(--bg-card);
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+/* ============================================================
+   SETTINGS PANEL (Modal)
+   ============================================================ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  width: 460px;
+  padding: 28px;
+  box-shadow: var(--shadow);
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.modal-close:hover { color: var(--text-primary); }
+
+.form-group { margin-bottom: 18px; }
+
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 8px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color var(--transition);
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.logo-upload-area {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+}
+
+.logo-upload-area:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.logo-preview {
+  max-height: 60px;
+  max-width: 200px;
+  object-fit: contain;
+  display: none;
+  margin: 0 auto 8px;
+}
+
+.logo-upload-text {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.logo-upload-text span { color: var(--accent); }
+
+#logo-file-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.btn-save {
+  width: 100%;
+  padding: 12px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition);
+  margin-top: 8px;
+}
+
+.btn-save:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+
+/* ============================================================
+   TOAST NOTIFICATION
+   ============================================================ */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--text-primary);
+  box-shadow: var(--shadow);
+  z-index: 2000;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  max-width: 300px;
+}
+
+.toast.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.toast.error { border-left-color: var(--red); }
+.toast.amber { border-left-color: var(--amber); }
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.mono { font-family: 'JetBrains Mono', monospace; }
+.text-accent  { color: var(--accent); }
+.text-red     { color: var(--red); }
+.text-amber   { color: var(--amber); }
+.text-muted   { color: var(--text-muted); }
+.text-secondary { color: var(--text-secondary); }
+.fw-700       { font-weight: 700; }
+.mb-16        { margin-bottom: 16px; }
+.mb-20        { margin-bottom: 20px; }
+.gap-16       { gap: 16px; }
+
+.pulse-animation {
+  animation: pulse-scale 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-scale {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.05); }
+}
+
+/* Fade in */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in { animation: fadeIn 0.3s ease forwards; }
+
+/* ============================================================
+   PENALTY HIGHLIGHT
+   ============================================================ */
+.penalty-highlight {
+  border-color: var(--amber) !important;
+  box-shadow: 0 0 0 2px var(--amber-dim);
+}
+
+.penalty-strip {
+  background: var(--amber-dim);
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--amber);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ============================================================
+   RESPONSIVE SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     TOP BAR
+     ============================================================ -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="topbar-logo-icon" id="topbar-logo-container">⚡</div>
+    <div class="topbar-brand" id="topbar-company-name">Smart Green Thailand</div>
+  </div>
+
+  <div class="topbar-divider"></div>
+  <div class="topbar-badge">BaaS DEMO v1.0</div>
+
+  <div class="topbar-spacer"></div>
+
+  <div class="topbar-status">
+    <div class="status-dot"></div>
+    <span>Live Simulation</span>
+  </div>
+
+  <div class="topbar-divider"></div>
+
+  <!-- Theme Toggle -->
+  <div class="theme-toggle">
+    <button class="theme-btn active" id="btn-dark"  onclick="setTheme('dark')">Dark</button>
+    <button class="theme-btn"        id="btn-light" onclick="setTheme('light')">Light</button>
+  </div>
+
+  <!-- Language Toggle -->
+  <div class="lang-toggle">
+    <button class="lang-btn" id="btn-th" onclick="setLang('th')">TH</button>
+    <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+  </div>
+
+  <!-- Settings -->
+  <button class="btn-settings" onclick="openSettings()" title="Settings">⚙️</button>
+</div>
+
+<!-- ============================================================
+     SCENE BAR
+     ============================================================ -->
+<div class="scenebar">
+  <span class="scene-label">Scenario</span>
+  <div id="scene-buttons"></div>
+</div>
+
+<!-- ============================================================
+     APP BODY
+     ============================================================ -->
+<div class="app-body">
+
+  <!-- TAB SIDEBAR -->
+  <div class="tab-sidebar">
+    <div class="tab-section-label">Platform</div>
+    <button class="tab-btn active" onclick="switchTab('platform')" id="tab-platform">
+      <span class="tab-icon">💼</span>
+      <div class="tab-info">
+        <div class="tab-name">Platform Owner</div>
+        <div class="tab-device">Web Dashboard</div>
+      </div>
+      <span class="tab-report-badge">XLS</span>
+    </button>
+
+    <div class="tab-section-label">Stakeholders</div>
+    <button class="tab-btn" onclick="switchTab('fleet')" id="tab-fleet">
+      <span class="tab-icon">🚛</span>
+      <div class="tab-info">
+        <div class="tab-name">Fleet Owner</div>
+        <div class="tab-device">Web Dashboard</div>
+      </div>
+      <span class="tab-report-badge">XLS</span>
+    </button>
+
+    <button class="tab-btn" onclick="switchTab('station')" id="tab-station">
+      <span class="tab-icon">🏭</span>
+      <div class="tab-info">
+        <div class="tab-name">Station Owner</div>
+        <div class="tab-device">Tablet Portrait</div>
+      </div>
+      <span class="tab-report-badge">XLS</span>
+    </button>
+
+    <button class="tab-btn" onclick="switchTab('battery')" id="tab-battery">
+      <span class="tab-icon">🔋</span>
+      <div class="tab-info">
+        <div class="tab-name">Battery Owner</div>
+        <div class="tab-device">Web Dashboard</div>
+      </div>
+      <span class="tab-report-badge">XLS</span>
+    </button>
+
+    <div class="tab-section-label">Operations</div>
+    <button class="tab-btn" onclick="switchTab('forklift')" id="tab-forklift">
+      <span class="tab-icon">🚜</span>
+      <div class="tab-info">
+        <div class="tab-name">Forklift</div>
+        <div class="tab-device">Tablet Landscape</div>
+      </div>
+    </button>
+
+    <button class="tab-btn" onclick="switchTab('driver')" id="tab-driver">
+      <span class="tab-icon">📱</span>
+      <div class="tab-info">
+        <div class="tab-name">Driver</div>
+        <div class="tab-device">Mobile App</div>
+      </div>
+    </button>
+  </div>
+
+  <!-- SCREEN PANELS — filled by screen-*.js files -->
+  <div class="screen-area">
+    <div class="screen-panel active" id="panel-platform"></div>
+    <div class="screen-panel"        id="panel-fleet"></div>
+    <div class="screen-panel"        id="panel-station"></div>
+    <div class="screen-panel"        id="panel-battery"></div>
+    <div class="screen-panel"        id="panel-forklift"></div>
+    <div class="screen-panel"        id="panel-driver"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SETTINGS MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div class="modal-title">
+      ⚙️ Settings
+      <button class="modal-close" onclick="closeSettings()">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Company Name</label>
+      <input class="form-input" id="input-company-name"
+             placeholder="Smart Green Thailand"
+             value="Smart Green Thailand">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Report Title</label>
+      <input class="form-input" id="input-report-title"
+             placeholder="BaaS Operations Report"
+             value="BaaS Operations Report">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Company Logo</label>
+      <div class="logo-upload-area" id="logo-upload-area">
+        <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoUpload(event)">
+        <img class="logo-preview" id="logo-preview" src="" alt="Logo">
+        <div class="logo-upload-text" id="logo-upload-text">
+          Drop logo here or <span>browse</span><br>
+          <small>PNG, JPG — will appear on all exports</small>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-save" onclick="saveSettings()">✅ Save & Apply</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     TOAST
+     ============================================================ -->
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================
+     SCRIPTS
+     ============================================================ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<!-- Mock Data -->
+
+
+<!-- Screen Modules -->
+
+
+
+
+
+
+
+<script>
+// ============================================================
+// lang.js — Thai / English Language Strings
+// ============================================================
+
+window.BaaSLang = {
+
+  current: 'en', // 'en' | 'th'
+
+  set(lang) {
+    this.current = lang;
+    localStorage.setItem('baas-lang', lang);
+  },
+
+  t(key) {
+    var parts = key.split('.');
+    var obj = this.strings[this.current];
+    for (var i = 0; i < parts.length; i++) {
+      if (!obj) return key;
+      obj = obj[parts[i]];
+    }
+    return obj || key;
+  },
+
+  strings: {
+    en: {
+      // App Shell
+      app: {
+        liveSimulation: 'Live Simulation',
+        demo: 'BaaS DEMO v1.0',
+        scenario: 'Scenario',
+        dark: 'Dark',
+        light: 'Light',
+        settings: 'Settings',
+        saveApply: '✅ Save & Apply',
+        settingsSaved: 'Settings saved ✓',
+        companyName: 'Company Name',
+        reportTitle: 'Report Title',
+        companyLogo: 'Company Logo',
+        dropLogo: 'Drop logo here or',
+        browse: 'browse',
+        logoHint: 'PNG, JPG — will appear on all exports',
+      },
+
+      // Tabs
+      tabs: {
+        platform: 'Platform Owner',
+        fleet: 'Fleet Owner',
+        station: 'Station Owner',
+        battery: 'Battery Owner',
+        forklift: 'Forklift',
+        driver: 'Driver',
+        webDashboard: 'Web Dashboard',
+        tabletPortrait: 'Tablet Portrait',
+        tabletLandscape: 'Tablet Landscape',
+        mobileApp: 'Mobile App',
+      },
+
+      // Scenes
+      scenes: {
+        1: { title: 'Truck Departs',      sub: 'TRK-001 starts Chonburi–Bangkok route' },
+        2: { title: 'Low Battery Alert',  sub: 'Battery at 25% — System finds nearest station' },
+        3: { title: 'Book & Navigate',    sub: 'Driver books LCB Station — Queue #2' },
+        4: { title: 'Swap in Progress',   sub: 'Live swap at Bay 1 — Forklift active' },
+        5: { title: 'Swap Complete',      sub: 'Battery 95% — Auto billing & revenue split' },
+        6: { title: '⚠️ Penalty',         sub: 'Out-of-network station — penalty applied' },
+      },
+
+      // Common
+      common: {
+        exportReport: '📥 Export Report',
+        viewAll: 'View All',
+        today: 'Today',
+        thisMonth: 'This Month',
+        total: 'Total',
+        average: 'Average',
+        status: 'Status',
+        date: 'Date',
+        time: 'Time',
+        station: 'Station',
+        driver: 'Driver',
+        truck: 'Truck',
+        battery: 'Battery',
+        energy: 'Energy',
+        duration: 'Duration',
+        cost: 'Cost',
+        revenue: 'Revenue',
+        month: 'Month',
+        paid: 'Paid',
+        pending: 'Pending',
+        active: 'Active',
+        idle: 'Idle',
+        atStation: 'At Station',
+        ready: 'ready',
+        charging: 'charging',
+        inUse: 'in-use',
+        done: 'DONE',
+        now: '▶ NOW',
+        available: 'Available',
+        swaps: 'Swaps',
+        uptime: 'Uptime',
+        network: 'Network',
+        inNetwork: 'In-Network',
+        outNetwork: '⚠️ Out',
+        penalty: 'Penalty',
+        healthy: 'Healthy',
+        warning: 'Warning',
+        high: 'HIGH',
+        medium: 'MEDIUM',
+        low: 'LOW',
+        none: 'None',
+        risk: 'Risk',
+        action: 'Action',
+        standby: 'STANDBY',
+        waiting: 'Waiting for swap assignment',
+      },
+
+      // Platform Screen
+      platform: {
+        title: 'Platform Owner — Network Control',
+        sub: 'Smart Green Thailand · Global Operations View',
+        activeStations: 'Active Stations',
+        activeTrucks: 'Active Trucks',
+        swapsMonth: 'Swaps This Month',
+        platformRevenue: 'Platform Revenue',
+        onlineUptime: 'online · 99.7% uptime',
+        batteriesNetwork: 'batteries in network',
+        vsLastMonth: 'vs Sep',
+        ofTotal: 'of total',
+        monthlyRevenueTrend: '📈 Monthly Revenue Trend',
+        revenueSplit: '🥧 Revenue Split — Oct 2025',
+        revenueDistribution: '💸 Revenue Distribution',
+        batteryOwners: 'Battery Owners',
+        stationOwners: 'Station Owners',
+        platformFee: 'Platform Fee',
+        totalNetwork: 'Total Network',
+        stationPerformance: '🏭 Station Performance',
+        utilization: 'Utilization',
+        swapsToday: 'swaps today',
+        esgTitle: '🌿 ESG & Carbon Performance',
+        co2Month: 'CO₂ Saved (Month)',
+        renewableEnergy: 'Renewable Energy',
+        treesEquiv: 'Trees Equivalent',
+        carbonCredit: 'Carbon Credit Ready',
+        co2Compare: 'vs diesel equivalent',
+        cumulativeTotal: 'Cumulative total',
+        carbonEligible: 'Eligible for trading',
+        recentTx: '🔄 Recent Swap Transactions',
+        colId: 'ID',
+        colDateTime: 'Date/Time',
+        colTruck: 'Truck',
+        colStation: 'Station',
+        colKwh: 'Net kWh',
+        colTotal: 'Total',
+        colFee: 'Platform Fee',
+        colNetwork: 'Network',
+        penaltyCollected: '⚠️ Penalty collected',
+        outOfNetwork: 'out-of-network',
+      },
+
+      // Fleet Screen
+      fleet: {
+        title: 'Fleet Owner — Transport Operator',
+        sub: 'Thai Transport Co., Ltd.',
+        activeTodayLabel: 'Active Today',
+        activeTodaySub: 'on route · 1 at station · 1 idle',
+        swapsMonth: 'Swaps This Month',
+        energyMonth: 'Energy This Month',
+        costMonth: 'Cost This Month',
+        avgPerSwap: 'Avg ฿387/swap',
+        includesPenalty: '⚠️ Includes ฿193 penalty',
+        liveMap: '🗺️ Live Fleet Map',
+        truckStatus: '📋 Truck Status',
+        costTrend: '📊 Monthly Cost Trend',
+        dailySwaps: '🔄 Daily Swaps — October',
+        costPerKm: 'Cost per km',
+        costPerSwap: 'Cost per Swap',
+        totalKm: 'Total km This Month',
+        penaltyLabel: 'Out-of-Network Penalty',
+        allInNetwork: 'All in-network',
+        penaltyDetail: 'TRK-008 · EXT-01 station',
+        swapHistory: '🔄 Recent Swap History',
+        colDateTime: 'Date/Time',
+        colDriver: 'Driver',
+        colKwh: 'Net kWh',
+        colDuration: 'Duration',
+        colStatus: 'Status',
+        combinedKm: 'All trucks combined',
+      },
+
+      // Station Screen
+      station: {
+        title: 'Station Owner — LCB Station',
+        sub: 'Fixed Station · Chonburi City · Type A',
+        batteriesReady: 'Batteries Ready',
+        swapsToday: 'Swaps Today',
+        chargersActive: 'Chargers Active',
+        revenueToday: 'Revenue Today',
+        queueBay: '🚦 Queue & Bay Status',
+        battInventory: '🔋 Battery Inventory',
+        dailyRevenue: '📈 Daily Revenue',
+        chargerUtil: '⚡ Charger Utilization',
+        energySection: '⚡ Energy Consumption',
+        peakHour: 'Peak Hour',
+        highestDemand: 'Highest demand',
+        noQueue: '✅ No trucks in queue',
+        bay1: 'BAY 1',
+        bay2: 'BAY 2',
+        incoming: 'Incoming',
+        queued: '⏳ Queued',
+        swapping: '🔄 Swapping',
+        swapDone: '✅ Done',
+        revenueAdded: 'Revenue:',
+        monthTotal: 'Month total:',
+      },
+
+      // Battery Screen
+      battery: {
+        title: 'Battery Asset Owner — Portfolio',
+        sub: 'Investors · Batteries in Network',
+        totalBatteries: 'Total Batteries',
+        revenueMonth: 'Revenue This Month',
+        avgSOH: 'Avg SOH',
+        avgCycles: 'Avg Cycles',
+        fleetHealth: 'Fleet health average',
+        usefulLife: 'Useful life ~3,000',
+        healthMonitor: '❤️ Battery Health Monitor',
+        revenueOwner: '💰 Revenue by Owner',
+        sohForecast: '📉 SOH Degradation Forecast',
+        revTrend: '💰 Monthly Revenue Trend',
+        riskMonitor: '⚠️ Risk & Alert Monitor',
+        sohWarning: 'SOH Warning <85%',
+        highCycles: 'High Cycles >450',
+        healthyBatt: 'Healthy Batteries',
+        needAttention: 'Need attention',
+        planReplacement: 'Plan replacement',
+        sohCriteria: 'SOH≥85% · Cycles≤450',
+        thisMonth: 'This Month',
+        totalRevenue: 'Total Revenue',
+        colBattery: 'Battery',
+        colOwner: 'Owner',
+        colSOC: 'SOC',
+        colSOH: 'SOH',
+        colCycles: 'Cycles',
+        colStatus: 'Status',
+        colLocation: 'Location',
+        colRisk: 'Risk',
+        inspect: 'Schedule inspection',
+        replace: 'Plan replacement',
+      },
+
+      // Forklift Screen
+      forklift: {
+        title: 'Forklift Operator — Bay 1',
+        sub: 'LCB Station · Operator: Sombat K.',
+        standby: 'STANDBY',
+        waitingAssign: 'Waiting for swap assignment',
+        incomingAlert: '🚨 INCOMING TRUCK — PREPARE BAY 1',
+        assignment: '📋 Assignment',
+        incomingTruck: 'INCOMING TRUCK',
+        battToRemove: 'BATTERY TO REMOVE',
+        battToInstall: 'BATTERY TO INSTALL',
+        eta: 'ETA',
+        minutes: 'Minutes',
+        checklist: '✅ Pre-Swap Checklist',
+        checkItems: [
+          'Bay 1 clear of obstacles',
+          'BAT-001 retrieved from Rack A-1',
+          'Forklift charged & ready',
+          'Communication confirmed',
+        ],
+        swapInProgress: 'SWAP IN PROGRESS',
+        elapsedTime: 'Elapsed time',
+        stepByStep: '📋 Step-by-Step Instructions',
+        allDone: '✅ All steps complete — Swap verified by system!',
+        swapComplete: 'SWAP COMPLETE',
+        nextTask: '📦 Next Task',
+        returnBattery: 'Return BAT-008 to Rack C-2',
+        returnDetail: 'SOC: 25% — Queue for charging · Est. 4.5 hrs',
+        duration: 'Duration',
+        stayInVehicle: 'Please stay in vehicle',
+        steps: [
+          'Position at Bay 1',
+          'Remove discharged BAT-008',
+          'Place BAT-008 on Rack C-2',
+          'Retrieve BAT-001 from A-1',
+          'Install BAT-001 on TRK-001',
+          'System verification',
+        ],
+      },
+
+      // Driver Screen
+      driver: {
+        title: 'Driver — Mobile App',
+        sub: 'Somchai P. · TRK-001 · กง-5678',
+        greeting: 'Good morning, Somchai 👋',
+        onDuty: 'On Duty',
+        batteryLevel: 'BATTERY LEVEL',
+        estRange: 'Est. range:',
+        todayRoute: "TODAY'S ROUTE",
+        dept: 'Dept.',
+        estKm: 'Est.',
+        allNormal: '🟢 All systems normal',
+        lowAlert: 'Low Battery Alert!',
+        nearestStation: 'NEAREST STATION',
+        bookNow: '⚡ Book Now',
+        navigate: '🗺️ Navigate',
+        booked: '✅ Booked! Queue #2',
+        navigatingTo: 'NAVIGATING TO',
+        bookingDetails: 'BOOKING DETAILS',
+        queuePosition: 'Queue Position',
+        bay: 'Bay',
+        estCost: 'Est. cost',
+        mapView: '🗺️ Map Navigation View',
+        swapInProgress: 'SWAP IN PROGRESS',
+        newBattery: 'NEW BATTERY',
+        battId: 'Battery ID',
+        chargeLevel: 'Charge Level',
+        health: 'Health (SOH)',
+        forkActive: '🚜 Forklift operator active at Bay 1',
+        swapComplete: 'Swap Complete!',
+        receipt: 'RECEIPT',
+        netKwh: 'Net kWh',
+        charged: 'Charged',
+        continueRoute: '🚛 Continue Route',
+        outNetwork: '⚠️ Out-of-Network Station',
+        penaltyApplied: 'PENALTY APPLIED',
+        normalRate: 'Normal rate',
+        penaltyCost: 'Out-of-network penalty',
+        totalCharged: 'Total charged',
+        nearestHint: 'Nearest in-network: LCB Station (4.2 km)',
+      },
+
+      // Alerts
+      alerts: {
+        platform: {
+          2: '⚠️ Alert: TRK-001 (กง-5678) battery at 25% — Auto-routing to LCB Station',
+          3: '📍 TRK-001 booked LCB Station — Queue #2 — ETA 8 min',
+          4: '🔄 Live Transaction: TRK-001 ↔ LCB Station Bay 1 · Billing Engine active',
+          5: '✅ SW-0487 Complete · Net kWh: 185.25 · ฿387 split → Station ฿150 · Battery ฿180 · Platform ฿57',
+          6: '⚠️ PENALTY: TRK-008 (ซฌ-9012) used out-of-network station EXT-01 · Penalty ฿193 · Fleet billed ฿580',
+        },
+        fleet: {
+          2: '🔴 TRK-001 (กง-5678): Battery 25% — System locating nearest station',
+          3: '📍 TRK-001: Booked LCB Station · Queue #2 · ETA 8 min · Est. cost ฿387',
+          4: '🔄 TRK-001: Battery swap in progress at LCB Station Bay 1',
+          5: '✅ TRK-001: Swap complete · Battery 95% · ฿387 charged · Back on route',
+          6: '⚠️ PENALTY: TRK-008 (ซฌ-9012) used out-of-network station · ฿193 penalty · Total: ฿580',
+        },
+        station: {
+          2: '📡 Incoming: TRK-001 (กง-5678) · Low battery · ETA 8 min · Bay 1 reserved',
+          3: '✅ Booking confirmed: TRK-001 · Bay 1 · BAT-001 prepared',
+          4: '🔄 Swap in progress · Bay 1 · Forklift active',
+          5: '✅ Swap complete · Revenue +฿150',
+          6: 'ℹ️ Out-of-network swap at EXT-01 · No revenue impact on your station',
+        },
+        battery: {
+          4: '🔄 BAT-001 installed on TRK-001 · BAT-008 returned for charging',
+          5: '✅ BAT-001 revenue +฿180 · BAT-008 queued for charge',
+          6: '✅ Battery Owner unaffected · Standard ฿180 paid regardless of station network',
+        },
+      },
+    },
+
+    // ============================================================
+    // THAI STRINGS
+    // ============================================================
+    th: {
+      app: {
+        liveSimulation: 'จำลองสด',
+        demo: 'BaaS DEMO v1.0',
+        scenario: 'ฉากจำลอง',
+        dark: 'มืด',
+        light: 'สว่าง',
+        settings: 'ตั้งค่า',
+        saveApply: '✅ บันทึกและใช้งาน',
+        settingsSaved: 'บันทึกการตั้งค่าแล้ว ✓',
+        companyName: 'ชื่อบริษัท',
+        reportTitle: 'ชื่อรายงาน',
+        companyLogo: 'โลโก้บริษัท',
+        dropLogo: 'วางโลโก้ที่นี่หรือ',
+        browse: 'เลือกไฟล์',
+        logoHint: 'PNG, JPG — จะแสดงในทุก Export',
+      },
+
+      tabs: {
+        platform: 'เจ้าของแพลตฟอร์ม',
+        fleet: 'เจ้าของกองรถ',
+        station: 'เจ้าของสถานี',
+        battery: 'เจ้าของแบตเตอรี่',
+        forklift: 'พนักงานรถยก',
+        driver: 'คนขับรถ',
+        webDashboard: 'เว็บแดชบอร์ด',
+        tabletPortrait: 'แท็บเล็ตแนวตั้ง',
+        tabletLandscape: 'แท็บเล็ตแนวนอน',
+        mobileApp: 'แอปมือถือ',
+      },
+
+      scenes: {
+        1: { title: 'รถออกเดินทาง',       sub: 'TRK-001 เริ่มเส้นทางชลบุรี–กรุงเทพฯ' },
+        2: { title: 'แจ้งเตือนแบตต่ำ',    sub: 'แบตเตอรี่ 25% — ระบบค้นหาสถานีใกล้สุด' },
+        3: { title: 'จองและนำทาง',         sub: 'คนขับจอง LCB Station — คิวที่ 2' },
+        4: { title: 'กำลัง Swap',          sub: 'Swap สดที่ Bay 1 — รถยกกำลังทำงาน' },
+        5: { title: 'Swap เสร็จสิ้น',      sub: 'แบต 95% — แบ่งรายได้อัตโนมัติ' },
+        6: { title: '⚠️ ค่าปรับ',          sub: 'ใช้สถานีนอกสัญญา — มีค่าปรับ' },
+      },
+
+      common: {
+        exportReport: '📥 ออกรายงาน Excel',
+        viewAll: 'ดูทั้งหมด',
+        today: 'วันนี้',
+        thisMonth: 'เดือนนี้',
+        total: 'รวม',
+        average: 'เฉลี่ย',
+        status: 'สถานะ',
+        date: 'วันที่',
+        time: 'เวลา',
+        station: 'สถานี',
+        driver: 'คนขับ',
+        truck: 'รถ',
+        battery: 'แบตเตอรี่',
+        energy: 'พลังงาน',
+        duration: 'ระยะเวลา',
+        cost: 'ต้นทุน',
+        revenue: 'รายได้',
+        month: 'เดือน',
+        paid: 'ชำระแล้ว',
+        pending: 'รอชำระ',
+        active: 'กำลังวิ่ง',
+        idle: 'จอดรอ',
+        atStation: 'ที่สถานี',
+        ready: 'พร้อม',
+        charging: 'กำลังชาร์จ',
+        inUse: 'ใช้งาน',
+        done: 'เสร็จ',
+        now: '▶ ทำอยู่',
+        available: 'ว่าง',
+        swaps: 'ครั้ง Swap',
+        uptime: 'เวลาเปิดให้บริการ',
+        network: 'เครือข่าย',
+        inNetwork: 'ในสัญญา',
+        outNetwork: '⚠️ นอกสัญญา',
+        penalty: 'ค่าปรับ',
+        healthy: 'ปกติ',
+        warning: 'เตือน',
+        high: 'สูง',
+        medium: 'กลาง',
+        low: 'ต่ำ',
+        none: 'ไม่มี',
+        risk: 'ความเสี่ยง',
+        action: 'การดำเนินการ',
+        standby: 'รอคำสั่ง',
+        waiting: 'รอรับงาน Swap',
+      },
+
+      platform: {
+        title: 'เจ้าของแพลตฟอร์ม — ควบคุมเครือข่าย',
+        sub: 'สมาร์ท กรีน ไทยแลนด์ · ภาพรวมทั้งระบบ',
+        activeStations: 'สถานีที่เปิดอยู่',
+        activeTrucks: 'รถที่ใช้งาน',
+        swapsMonth: 'Swap เดือนนี้',
+        platformRevenue: 'รายได้แพลตฟอร์ม',
+        onlineUptime: 'ออนไลน์ · อัปไทม์ 99.7%',
+        batteriesNetwork: 'แบตฯ ในเครือข่าย',
+        vsLastMonth: 'เทียบ ก.ย.',
+        ofTotal: 'ของยอดรวม',
+        monthlyRevenueTrend: '📈 แนวโน้มรายได้รายเดือน',
+        revenueSplit: '🥧 การแบ่งรายได้ — ต.ค. 2568',
+        revenueDistribution: '💸 การกระจายรายได้',
+        batteryOwners: 'เจ้าของแบตเตอรี่',
+        stationOwners: 'เจ้าของสถานี',
+        platformFee: 'ค่าธรรมเนียมแพลตฯ',
+        totalNetwork: 'รวมทั้งเครือข่าย',
+        stationPerformance: '🏭 ประสิทธิภาพสถานี',
+        utilization: 'การใช้งาน',
+        swapsToday: 'Swap วันนี้',
+        esgTitle: '🌿 ผลการดำเนินงาน ESG & คาร์บอน',
+        co2Month: 'CO₂ ที่ประหยัดได้ (เดือน)',
+        renewableEnergy: 'พลังงานหมุนเวียน',
+        treesEquiv: 'เทียบเท่าต้นไม้',
+        carbonCredit: 'คาร์บอนเครดิตพร้อมขาย',
+        co2Compare: 'เทียบกับดีเซล',
+        cumulativeTotal: 'สะสมทั้งหมด',
+        carbonEligible: 'พร้อมซื้อขาย',
+        recentTx: '🔄 รายการ Swap ล่าสุด',
+        colId: 'รหัส',
+        colDateTime: 'วัน/เวลา',
+        colTruck: 'รถ',
+        colStation: 'สถานี',
+        colKwh: 'kWh สุทธิ',
+        colTotal: 'รวม',
+        colFee: 'ค่าธรรมเนียม',
+        colNetwork: 'เครือข่าย',
+        penaltyCollected: '⚠️ เก็บค่าปรับได้',
+        outOfNetwork: 'นอกเครือข่าย',
+      },
+
+      fleet: {
+        title: 'เจ้าของกองรถ — ผู้ประกอบการขนส่ง',
+        sub: 'บริษัท ไทย ทรานสปอร์ต จำกัด',
+        activeTodayLabel: 'วิ่งวันนี้',
+        activeTodaySub: 'บนเส้นทาง · 1 ที่สถานี · 1 จอดรอ',
+        swapsMonth: 'Swap เดือนนี้',
+        energyMonth: 'พลังงานเดือนนี้',
+        costMonth: 'ต้นทุนเดือนนี้',
+        avgPerSwap: 'เฉลี่ย ฿387/Swap',
+        includesPenalty: '⚠️ รวมค่าปรับ ฿193',
+        liveMap: '🗺️ แผนที่กองรถสด',
+        truckStatus: '📋 สถานะรถ',
+        costTrend: '📊 แนวโน้มต้นทุนรายเดือน',
+        dailySwaps: '🔄 Swap รายวัน — ตุลาคม',
+        costPerKm: 'ต้นทุนต่อกิโลเมตร',
+        costPerSwap: 'ต้นทุนต่อ Swap',
+        totalKm: 'กิโลเมตรรวมเดือนนี้',
+        penaltyLabel: 'ค่าปรับนอกเครือข่าย',
+        allInNetwork: 'ใช้สถานีในสัญญาทั้งหมด',
+        penaltyDetail: 'TRK-008 · สถานี EXT-01',
+        swapHistory: '🔄 ประวัติ Swap ล่าสุด',
+        colDateTime: 'วัน/เวลา',
+        colDriver: 'คนขับ',
+        colKwh: 'kWh สุทธิ',
+        colDuration: 'ระยะเวลา',
+        colStatus: 'สถานะ',
+        combinedKm: 'รวมทุกคัน',
+      },
+
+      station: {
+        title: 'เจ้าของสถานี — LCB Station',
+        sub: 'สถานีแบบติดตั้ง · เมืองชลบุรี · ประเภท A',
+        batteriesReady: 'แบตฯ พร้อม Swap',
+        swapsToday: 'Swap วันนี้',
+        chargersActive: 'เครื่องชาร์จที่ทำงาน',
+        revenueToday: 'รายได้วันนี้',
+        queueBay: '🚦 คิวและสถานะ Bay',
+        battInventory: '🔋 คลังแบตเตอรี่',
+        dailyRevenue: '📈 รายได้รายวัน',
+        chargerUtil: '⚡ การใช้งานเครื่องชาร์จ',
+        energySection: '⚡ การใช้พลังงาน',
+        peakHour: 'ชั่วโมงเร่งด่วน',
+        highestDemand: 'ช่วงความต้องการสูงสุด',
+        noQueue: '✅ ไม่มีรถในคิว',
+        bay1: 'BAY 1',
+        bay2: 'BAY 2',
+        incoming: 'กำลังมา',
+        queued: '⏳ รอในคิว',
+        swapping: '🔄 กำลัง Swap',
+        swapDone: '✅ เสร็จแล้ว',
+        revenueAdded: 'รายได้:',
+        monthTotal: 'รวมเดือน:',
+      },
+
+      battery: {
+        title: 'เจ้าของแบตเตอรี่ — พอร์ตโฟลิโอ',
+        sub: 'นักลงทุน · แบตเตอรี่ในเครือข่าย',
+        totalBatteries: 'แบตเตอรี่ทั้งหมด',
+        revenueMonth: 'รายได้เดือนนี้',
+        avgSOH: 'SOH เฉลี่ย',
+        avgCycles: 'รอบชาร์จเฉลี่ย',
+        fleetHealth: 'ค่าเฉลี่ยสุขภาพกองรถ',
+        usefulLife: 'อายุใช้งาน ~3,000 รอบ',
+        healthMonitor: '❤️ ตรวจสอบสุขภาพแบตฯ',
+        revenueOwner: '💰 รายได้ตามเจ้าของ',
+        sohForecast: '📉 พยากรณ์การลด SOH',
+        revTrend: '💰 แนวโน้มรายได้รายเดือน',
+        riskMonitor: '⚠️ ติดตามความเสี่ยง',
+        sohWarning: 'SOH เตือน <85%',
+        highCycles: 'รอบชาร์จสูง >450',
+        healthyBatt: 'แบตฯ สุขภาพดี',
+        needAttention: 'ต้องตรวจสอบ',
+        planReplacement: 'วางแผนเปลี่ยน',
+        sohCriteria: 'SOH≥85% · รอบ≤450',
+        thisMonth: 'เดือนนี้',
+        totalRevenue: 'รายได้รวม',
+        colBattery: 'แบตเตอรี่',
+        colOwner: 'เจ้าของ',
+        colSOC: 'SOC',
+        colSOH: 'SOH',
+        colCycles: 'รอบชาร์จ',
+        colStatus: 'สถานะ',
+        colLocation: 'ตำแหน่ง',
+        colRisk: 'ความเสี่ยง',
+        inspect: 'นัดตรวจสอบ',
+        replace: 'วางแผนเปลี่ยน',
+      },
+
+      forklift: {
+        title: 'พนักงานรถยก — Bay 1',
+        sub: 'LCB Station · ผู้ปฏิบัติงาน: สมบัติ ก.',
+        standby: 'รอคำสั่ง',
+        waitingAssign: 'รอรับงาน Swap',
+        incomingAlert: '🚨 มีรถเข้ามา — เตรียม BAY 1',
+        assignment: '📋 งานที่ได้รับ',
+        incomingTruck: 'รถที่กำลังเข้ามา',
+        battToRemove: 'แบตฯ ที่ต้องถอดออก',
+        battToInstall: 'แบตฯ ที่ต้องติดตั้ง',
+        eta: 'เวลาถึง',
+        minutes: 'นาที',
+        checklist: '✅ รายการตรวจสอบก่อน Swap',
+        checkItems: [
+          'Bay 1 ปลอดสิ่งกีดขวาง',
+          'นำ BAT-001 จาก Rack A-1 แล้ว',
+          'รถยกชาร์จและพร้อมใช้งาน',
+          'ยืนยันการสื่อสารแล้ว',
+        ],
+        swapInProgress: 'กำลัง SWAP',
+        elapsedTime: 'เวลาที่ผ่านไป',
+        stepByStep: '📋 ขั้นตอนการทำงาน',
+        allDone: '✅ ทุกขั้นตอนเสร็จสิ้น — ระบบยืนยันแล้ว!',
+        swapComplete: 'SWAP เสร็จสิ้น',
+        nextTask: '📦 งานถัดไป',
+        returnBattery: 'นำ BAT-008 ไปวางที่ Rack C-2',
+        returnDetail: 'SOC: 25% — เข้าคิวชาร์จ · คาดใช้เวลา 4.5 ชม.',
+        duration: 'ระยะเวลา',
+        stayInVehicle: 'กรุณาอยู่ในรถ',
+        steps: [
+          'จอดรถยกที่ Bay 1',
+          'ถอดแบตฯ เก่า BAT-008 ออก',
+          'นำ BAT-008 วางที่ Rack C-2',
+          'นำ BAT-001 จาก Rack A-1',
+          'ติดตั้ง BAT-001 บน TRK-001',
+          'รอระบบตรวจสอบ',
+        ],
+      },
+
+      driver: {
+        title: 'คนขับรถ — แอปมือถือ',
+        sub: 'สมชาย พ. · TRK-001 · กง-5678',
+        greeting: 'สวัสดีตอนเช้า สมชาย 👋',
+        onDuty: 'ปฏิบัติงาน',
+        batteryLevel: 'ระดับแบตเตอรี่',
+        estRange: 'ระยะทางโดยประมาณ:',
+        todayRoute: 'เส้นทางวันนี้',
+        dept: 'ออกเดิน',
+        estKm: 'โดยประมาณ',
+        allNormal: '🟢 ทุกระบบปกติ',
+        lowAlert: 'แจ้งเตือนแบตต่ำ!',
+        nearestStation: 'สถานีใกล้ที่สุด',
+        bookNow: '⚡ จองเลย',
+        navigate: '🗺️ นำทาง',
+        booked: '✅ จองแล้ว! คิวที่ 2',
+        navigatingTo: 'กำลังนำทางไปยัง',
+        bookingDetails: 'รายละเอียดการจอง',
+        queuePosition: 'ลำดับคิว',
+        bay: 'Bay',
+        estCost: 'ค่าบริการโดยประมาณ',
+        mapView: '🗺️ หน้าแผนที่นำทาง',
+        swapInProgress: 'กำลัง SWAP',
+        newBattery: 'แบตเตอรี่ใหม่',
+        battId: 'รหัสแบตเตอรี่',
+        chargeLevel: 'ระดับชาร์จ',
+        health: 'สุขภาพ (SOH)',
+        forkActive: '🚜 พนักงานรถยกทำงานที่ Bay 1',
+        swapComplete: 'Swap เสร็จสิ้น!',
+        receipt: 'ใบเสร็จ',
+        netKwh: 'kWh สุทธิ',
+        charged: 'ยอดชำระ',
+        continueRoute: '🚛 กลับเส้นทาง',
+        outNetwork: '⚠️ สถานีนอกสัญญา',
+        penaltyApplied: 'มีค่าปรับ',
+        normalRate: 'อัตราปกติ',
+        penaltyCost: 'ค่าปรับนอกสัญญา',
+        totalCharged: 'ยอดรวมที่เรียกเก็บ',
+        nearestHint: 'สถานีในสัญญาใกล้สุด: LCB Station (4.2 กม.)',
+      },
+
+      alerts: {
+        platform: {
+          2: '⚠️ แจ้งเตือน: TRK-001 (กง-5678) แบตเตอรี่ 25% — ระบบกำลังนำทางไป LCB Station',
+          3: '📍 TRK-001 จอง LCB Station แล้ว — คิวที่ 2 — ETA 8 นาที',
+          4: '🔄 รายการสด: TRK-001 ↔ LCB Station Bay 1 · ระบบ Billing ทำงาน',
+          5: '✅ SW-0487 เสร็จ · kWh สุทธิ: 185.25 · ฿387 แบ่ง → สถานี ฿150 · แบตฯ ฿180 · แพลตฯ ฿57',
+          6: '⚠️ พบค่าปรับ: TRK-008 (ซฌ-9012) ใช้สถานีนอกสัญญา EXT-01 · ค่าปรับ ฿193 · เรียกเก็บ ฿580',
+        },
+        fleet: {
+          2: '🔴 TRK-001 (กง-5678): แบตเตอรี่ 25% — ระบบค้นหาสถานีใกล้สุด',
+          3: '📍 TRK-001: จอง LCB Station · คิวที่ 2 · ETA 8 นาที · ค่าใช้จ่ายโดยประมาณ ฿387',
+          4: '🔄 TRK-001: กำลัง Swap ที่ LCB Station Bay 1',
+          5: '✅ TRK-001: Swap เสร็จ · แบต 95% · เรียกเก็บ ฿387 · กลับเส้นทางแล้ว',
+          6: '⚠️ ค่าปรับ: TRK-008 (ซฌ-9012) ใช้สถานีนอกสัญญา · ค่าปรับ ฿193 · รวม ฿580',
+        },
+        station: {
+          2: '📡 กำลังเข้ามา: TRK-001 (กง-5678) · แบตต่ำ · ETA 8 นาที · จอง Bay 1 ไว้แล้ว',
+          3: '✅ ยืนยันการจอง: TRK-001 · Bay 1 · เตรียม BAT-001 แล้ว',
+          4: '🔄 กำลัง Swap · Bay 1 · รถยกทำงาน',
+          5: '✅ Swap เสร็จ · รายได้ +฿150',
+          6: 'ℹ️ Swap นอกสัญญาที่ EXT-01 · ไม่กระทบรายได้สถานีของคุณ',
+        },
+        battery: {
+          4: '🔄 ติดตั้ง BAT-001 บน TRK-001 · นำ BAT-008 เข้าชาร์จแล้ว',
+          5: '✅ BAT-001 รายได้ +฿180 · BAT-008 รอชาร์จ',
+          6: '✅ เจ้าของแบตฯ ไม่ได้รับผลกระทบ · ได้รับ ฿180 ตามมาตรฐานไม่ว่าสถานีใด',
+        },
+      },
+    },
+  },
+};
+
+// Helper shortcut
+window.T = function(key) { return window.BaaSLang.t(key); };
+
+console.log('[BaaS Demo] lang.js loaded ✓');
+
+</script>
+<script>
+// ============================================================
+// data-mock.js — BaaS Demo Platform Mock Data
+// Chonburi Dataset | Smart Green Thailand
+// ============================================================
+
+window.BaaSData = {
+
+  // ----------------------------------------------------------
+  // COMPANY SETTINGS (overridden by user in Settings Panel)
+  // ----------------------------------------------------------
+  company: {
+    name: 'Smart Green Thailand',
+    logo: null, // base64 string after upload
+    reportTitle: 'BaaS Operations Report',
+    period: 'October 2025',
+  },
+
+  // ----------------------------------------------------------
+  // NETWORK
+  // ----------------------------------------------------------
+  network: {
+    totalStations: 3,
+    totalTrucks: 24,
+    totalBatteries: 48,
+    activeTrucksToday: 18,
+    systemUptime: 99.7,
+    totalSwapsToday: 23,
+    totalSwapsMonth: 486,
+  },
+
+  // ----------------------------------------------------------
+  // STATIONS
+  // ----------------------------------------------------------
+  stations: [
+    {
+      id: 'ST-001',
+      name: 'LCB Station',
+      type: 'Fixed',
+      lat: 13.3611,
+      lng: 100.9847,
+      status: 'Open',
+      batteriesReady: 8,
+      batteriesCharging: 4,
+      batteriesInUse: 6,
+      totalBays: 2,
+      chargers: 6,
+      chargersActive: 4,
+      queueCount: 1,
+      revenueToday: 8901,
+      revenueMonth: 187920,
+      swapsToday: 23,
+      swapsMonth: 486,
+      uptimePercent: 99.5,
+      peakHour: '09:00-11:00',
+      energyTodayKwh: 4281.75,
+      energyMonthKwh: 89430,
+    },
+    {
+      id: 'ST-002',
+      name: 'Sriracha Station',
+      type: 'Fixed',
+      lat: 13.1781,
+      lng: 101.0022,
+      status: 'Open',
+      batteriesReady: 6,
+      batteriesCharging: 3,
+      batteriesInUse: 4,
+      totalBays: 2,
+      chargers: 4,
+      chargersActive: 3,
+      queueCount: 0,
+      revenueToday: 5240,
+      revenueMonth: 112400,
+      swapsToday: 14,
+      swapsMonth: 298,
+      uptimePercent: 98.9,
+      peakHour: '08:00-10:00',
+      energyTodayKwh: 2590.5,
+      energyMonthKwh: 54810,
+    },
+    {
+      id: 'ST-003',
+      name: 'Mobile Unit A',
+      type: 'Mobile',
+      lat: 13.4200,
+      lng: 100.9650,
+      status: 'Open',
+      batteriesReady: 4,
+      batteriesCharging: 0,
+      batteriesInUse: 3,
+      totalBays: 1,
+      chargers: 0,
+      chargersActive: 0,
+      queueCount: 0,
+      revenueToday: 1548,
+      revenueMonth: 34020,
+      swapsToday: 4,
+      swapsMonth: 88,
+      uptimePercent: 97.2,
+      peakHour: '10:00-12:00',
+      energyTodayKwh: 741.0,
+      energyMonthKwh: 16280,
+    },
+  ],
+
+  // ----------------------------------------------------------
+  // TRUCKS
+  // ----------------------------------------------------------
+  trucks: [
+    { id: 'TRK-001', plate: 'กง-5678', driver: 'Somchai P.',   route: 'Chonburi–Bangkok',  status: 'active',     soc: 25, lat: 13.3611, lng: 100.9847, kmToday: 124, costToday: 1820 },
+    { id: 'TRK-002', plate: 'ขก-1234', driver: 'Niran W.',     route: 'Bangkok Route',     status: 'active',     soc: 78, lat: 13.3635, lng: 100.9870, kmToday: 210, costToday: 2940 },
+    { id: 'TRK-003', plate: 'คน-4567', driver: 'Prasert M.',   route: 'Chonburi Route',    status: 'active',     soc: 92, lat: 13.3590, lng: 100.9890, kmToday: 98,  costToday: 1372 },
+    { id: 'TRK-004', plate: 'งน-7890', driver: 'Wichai T.',    route: 'Rayong Route',      status: 'active',     soc: 55, lat: 13.3650, lng: 100.9810, kmToday: 178, costToday: 2492 },
+    { id: 'TRK-005', plate: 'จม-2345', driver: 'Anan S.',      route: 'Depot',             status: 'idle',       soc: 88, lat: 13.3580, lng: 100.9820, kmToday: 0,   costToday: 0    },
+    { id: 'TRK-006', plate: 'ฉช-3456', driver: 'Manop K.',     route: 'Pattaya Route',     status: 'active',     soc: 67, lat: 13.3625, lng: 100.9885, kmToday: 156, costToday: 2184 },
+    { id: 'TRK-007', plate: 'ชซ-6789', driver: 'Boonma L.',    route: 'Laem Chabang',      status: 'active',     soc: 45, lat: 13.3700, lng: 100.9750, kmToday: 134, costToday: 1876 },
+    { id: 'TRK-008', plate: 'ซฌ-9012', driver: 'Chalee R.',    route: 'At Station',        status: 'at-station', soc: 18, lat: 13.3611, lng: 100.9847, kmToday: 89,  costToday: 1246 },
+  ],
+
+  // ----------------------------------------------------------
+  // BATTERIES
+  // ----------------------------------------------------------
+  batteries: [
+    { id: 'BAT-001', owner: 'BAO-001', soc: 95, soh: 90, cycles: 312, status: 'ready',    location: 'ST-001', rack: 'A-1', nominalKwh: 300, revenueMonth: 14820 },
+    { id: 'BAT-002', owner: 'BAO-001', soc: 88, soh: 92, cycles: 287, status: 'ready',    location: 'ST-001', rack: 'A-2', nominalKwh: 300, revenueMonth: 13440 },
+    { id: 'BAT-003', owner: 'BAO-002', soc: 72, soh: 88, cycles: 398, status: 'charging', location: 'ST-001', rack: 'B-1', nominalKwh: 300, revenueMonth: 12960 },
+    { id: 'BAT-004', owner: 'BAO-002', soc: 45, soh: 85, cycles: 445, status: 'charging', location: 'ST-001', rack: 'B-2', nominalKwh: 300, revenueMonth: 11520 },
+    { id: 'BAT-005', owner: 'BAO-003', soc: 100, soh: 95, cycles: 198, status: 'ready',   location: 'ST-001', rack: 'A-3', nominalKwh: 300, revenueMonth: 15480 },
+    { id: 'BAT-006', owner: 'BAO-003', soc: 30, soh: 87, cycles: 421, status: 'charging', location: 'ST-001', rack: 'C-1', nominalKwh: 300, revenueMonth: 12180 },
+    { id: 'BAT-007', owner: 'BAO-001', soc: 0,  soh: 83, cycles: 501, status: 'in-use',   location: 'TRK-008', rack: null, nominalKwh: 300, revenueMonth: 10800 },
+    { id: 'BAT-008', owner: 'BAO-002', soc: 25, soh: 91, cycles: 334, status: 'in-use',   location: 'TRK-001', rack: null, nominalKwh: 300, revenueMonth: 13920 },
+    { id: 'BAT-009', owner: 'BAO-003', soc: 78, soh: 89, cycles: 367, status: 'in-use',   location: 'TRK-002', rack: null, nominalKwh: 300, revenueMonth: 13260 },
+  ],
+
+  // ----------------------------------------------------------
+  // BATTERY ASSET OWNERS
+  // ----------------------------------------------------------
+  batteryOwners: [
+    { id: 'BAO-001', name: 'K. Prasert Investment', batteries: 3, revenueMonth: 39060, revenueTotal: 468720 },
+    { id: 'BAO-002', name: 'EV Asset Co., Ltd.',    batteries: 3, revenueMonth: 38400, revenueTotal: 460800 },
+    { id: 'BAO-003', name: 'Green Power Fund',      batteries: 3, revenueMonth: 40920, revenueTotal: 491040 },
+  ],
+
+  // ----------------------------------------------------------
+  // SWAP TRANSACTIONS (Recent)
+  // ----------------------------------------------------------
+  swaps: [
+    { id: 'SW-0486', datetime: '2025-10-30 14:28', truck: 'TRK-001', plate: 'กง-5678', station: 'ST-001', driver: 'Somchai P.',  battOut: 'BAT-008', battIn: 'BAT-001', socIn: 25, socOut: 95, sohIn: 91, sohOut: 90, netKwh: 185.25, durationMin: 4.2, cost: 387, stationShare: 150, battOwnerShare: 180, platformFee: 57, inNetwork: true  },
+    { id: 'SW-0485', datetime: '2025-10-30 11:15', truck: 'TRK-002', plate: 'ขก-1234', station: 'ST-001', driver: 'Niran W.',     battOut: 'BAT-009', battIn: 'BAT-002', socIn: 22, socOut: 95, sohIn: 89, sohOut: 92, netKwh: 192.40, durationMin: 3.8, cost: 402, stationShare: 156, battOwnerShare: 187, platformFee: 59, inNetwork: true  },
+    { id: 'SW-0484', datetime: '2025-10-30 08:45', truck: 'TRK-003', plate: 'คน-4567', station: 'ST-001', driver: 'Prasert M.',   battOut: 'BAT-007', battIn: 'BAT-005', socIn: 20, socOut: 95, sohIn: 83, sohOut: 95, netKwh: 178.90, durationMin: 4.5, cost: 374, stationShare: 145, battOwnerShare: 174, platformFee: 55, inNetwork: true  },
+    { id: 'SW-0483', datetime: '2025-10-29 16:30', truck: 'TRK-004', plate: 'งน-7890', station: 'ST-001', driver: 'Wichai T.',    battOut: 'BAT-006', battIn: 'BAT-003', socIn: 18, socOut: 95, sohIn: 87, sohOut: 88, netKwh: 189.75, durationMin: 4.0, cost: 396, stationShare: 154, battOwnerShare: 184, platformFee: 58, inNetwork: true  },
+    { id: 'SW-0482', datetime: '2025-10-29 13:20', truck: 'TRK-005', plate: 'จม-2345', station: 'ST-002', driver: 'Anan S.',      battOut: 'BAT-004', battIn: 'BAT-006', socIn: 21, socOut: 95, sohIn: 85, sohOut: 87, netKwh: 183.15, durationMin: 3.9, cost: 383, stationShare: 149, battOwnerShare: 178, platformFee: 56, inNetwork: true  },
+    { id: 'SW-0481', datetime: '2025-10-29 09:10', truck: 'TRK-006', plate: 'ฉช-3456', station: 'ST-003', driver: 'Manop K.',     battOut: 'BAT-003', battIn: 'BAT-004', socIn: 19, socOut: 95, sohIn: 88, sohOut: 85, netKwh: 176.40, durationMin: 4.1, cost: 368, stationShare: 143, battOwnerShare: 171, platformFee: 54, inNetwork: true  },
+    { id: 'SW-0480', datetime: '2025-10-28 15:45', truck: 'TRK-007', plate: 'ชซ-6789', station: 'ST-002', driver: 'Boonma L.',    battOut: 'BAT-002', battIn: 'BAT-007', socIn: 23, socOut: 95, sohIn: 92, sohOut: 83, netKwh: 188.10, durationMin: 3.7, cost: 393, stationShare: 153, battOwnerShare: 183, platformFee: 57, inNetwork: true  },
+    // PENALTY swap — out of network
+    { id: 'SW-0479', datetime: '2025-10-28 10:20', truck: 'TRK-008', plate: 'ซฌ-9012', station: 'EXT-01', driver: 'Chalee R.',    battOut: 'BAT-001', battIn: 'BAT-008', socIn: 17, socOut: 95, sohIn: 90, sohOut: 91, netKwh: 191.25, durationMin: 6.5, cost: 580, stationShare: 0,   battOwnerShare: 180, platformFee: 400, inNetwork: false, penalty: 193 },
+  ],
+
+  // ----------------------------------------------------------
+  // MONTHLY TREND DATA (6 months)
+  // ----------------------------------------------------------
+  monthlyTrend: {
+    labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+    totalCost:       [165420, 172850, 178920, 181413, 174560, 188022],
+    costPerKm:       [2.12,   2.18,   2.25,   2.31,   2.23,   2.34],
+    swapCount:       [398,    415,    432,    468,    452,    486],
+    energyKwh:       [73480,  76620,  79740,  86340,  83120,  89430],
+    platformRevenue: [24813,  25927,  26838,  27212,  26184,  28203],
+    stationRevenue:  [59551,  62226,  64411,  65308,  62842,  67688],
+    batteryRevenue:  [81057,  84697,  87671,  88892,  85534,  92131],
+    carbonSaved:     [18.4,   19.2,   19.9,   21.6,   20.8,   22.4], // tons CO2
+  },
+
+  // ----------------------------------------------------------
+  // DAILY TREND (Oct 2025 — 30 days)
+  // ----------------------------------------------------------
+  dailyTrend: {
+    labels: Array.from({length: 30}, (_, i) => `Oct ${i+1}`),
+    swaps:   [14,16,15,18,17,0,0,19,18,20,16,17,18,0,0,21,19,20,18,22,0,0,20,18,19,21,17,0,0,23],
+    revenue: [5432,6192,5820,6984,6596,0,0,7372,6984,7760,6208,6596,6984,0,0,8148,7372,7760,6984,8536,0,0,7760,6984,7372,8148,6596,0,0,8901],
+    energy:  [2590,2960,2775,3330,3145,0,0,3515,3330,3700,2960,3145,3330,0,0,3885,3515,3700,3330,4070,0,0,3700,3330,3515,3885,3145,0,0,4282],
+  },
+
+  // ----------------------------------------------------------
+  // REVENUE SPLIT (current month)
+  // ----------------------------------------------------------
+  revenueSplit: {
+    total: 188022,
+    platform: { amount: 28203, pct: 15 },
+    station:  { amount: 67688, pct: 36 },
+    battery:  { amount: 92131, pct: 49 },
+  },
+
+  // ----------------------------------------------------------
+  // ESG DATA
+  // ----------------------------------------------------------
+  esg: {
+    co2SavedMonth: 22.4,       // tons
+    co2SavedTotal: 127.8,      // tons
+    kwhFromRenewable: 28614,   // kWh this month
+    renewablePct: 32,
+    treesEquivalent: 1025,
+    carbonCreditEligible: 18.2, // tons
+  },
+
+  // ----------------------------------------------------------
+  // SCENE DEFINITIONS
+  // ----------------------------------------------------------
+  scenes: [
+    {
+      id: 1,
+      label: 'Scene 1',
+      title: 'Truck Departs',
+      subtitle: 'TRK-001 starts Chonburi–Bangkok route',
+      icon: '🚛',
+    },
+    {
+      id: 2,
+      label: 'Scene 2',
+      title: 'Low Battery Alert',
+      subtitle: 'Battery at 25% — System finds nearest station',
+      icon: '🔴',
+    },
+    {
+      id: 3,
+      label: 'Scene 3',
+      title: 'Book & Navigate',
+      subtitle: 'Driver books LCB Station — Queue #2',
+      icon: '📍',
+    },
+    {
+      id: 4,
+      label: 'Scene 4',
+      title: 'Swap in Progress',
+      subtitle: 'Live swap at Bay 1 — Forklift active',
+      icon: '🔄',
+    },
+    {
+      id: 5,
+      label: 'Scene 5',
+      title: 'Swap Complete',
+      subtitle: 'Battery 95% — Auto billing & revenue split',
+      icon: '✅',
+    },
+    {
+      id: 6,
+      label: 'Scene 6',
+      title: '⚠️ Penalty',
+      subtitle: 'Out-of-network station — penalty applied',
+      icon: '⚠️',
+    },
+  ],
+
+  // ----------------------------------------------------------
+  // FORKLIFT STEPS (Scene 4)
+  // ----------------------------------------------------------
+  forkliftSteps: [
+    { step: 1, label: 'Position at Bay 1',          status: 'done'    },
+    { step: 2, label: 'Remove discharged BAT-008',  status: 'active'  },
+    { step: 3, label: 'Place BAT-008 on Rack C-2',  status: 'pending' },
+    { step: 4, label: 'Retrieve BAT-001 from A-1',  status: 'pending' },
+    { step: 5, label: 'Install BAT-001 on TRK-001', status: 'pending' },
+    { step: 6, label: 'System verification',         status: 'pending' },
+  ],
+
+  // ----------------------------------------------------------
+  // PENALTY CONFIG
+  // ----------------------------------------------------------
+  penalty: {
+    normalRate: 2.09,       // THB per kWh
+    outOfNetworkRate: 3.12, // THB per kWh
+    penaltyMultiplier: 1.5,
+    exampleSwapNormal: 387,
+    exampleSwapPenalty: 580,
+    penaltyAmount: 193,
+  },
+
+};
+
+// ----------------------------------------------------------
+// Helper: update company from Settings
+// ----------------------------------------------------------
+window.BaaSData.setCompany = function(name, logo, reportTitle) {
+  this.company.name = name || this.company.name;
+  this.company.logo = logo || this.company.logo;
+  this.company.reportTitle = reportTitle || this.company.reportTitle;
+};
+
+console.log('[BaaS Demo] data-mock.js loaded ✓');
+
+</script>
+<script>
+// ============================================================
+// report-generator.js — HTML Report Generator
+// Opens a beautiful printable HTML report in a new tab
+// ============================================================
+
+window.BaaSReport = {
+
+  // ─── shared styles injected into every report ───────────────
+  css() {
+    return `
+      @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+      *{margin:0;padding:0;box-sizing:border-box}
+      body{font-family:'Space Grotesk',sans-serif;background:#f5f7fa;color:#1a1a2e;font-size:14px;line-height:1.6}
+      .report-wrap{max-width:1100px;margin:0 auto;padding:32px 24px}
+
+      /* Header */
+      .report-header{display:flex;align-items:center;justify-content:space-between;
+        padding:28px 32px;background:#1a1a2e;color:white;border-radius:16px;margin-bottom:32px}
+      .report-logo{display:flex;align-items:center;gap:14px}
+      .report-logo-icon{width:44px;height:44px;background:#00c46a;border-radius:12px;
+        display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+      .report-logo-img{width:44px;height:44px;border-radius:12px;object-fit:cover;flex-shrink:0}
+      .report-company{font-size:18px;font-weight:700;margin-bottom:2px}
+      .report-title{font-size:13px;opacity:0.7}
+      .report-meta{text-align:right;font-size:12px;opacity:0.7;line-height:1.8}
+      .report-persona-badge{display:inline-block;padding:4px 14px;border-radius:20px;
+        background:rgba(0,196,106,0.2);color:#00c46a;font-size:12px;font-weight:700;
+        border:1px solid rgba(0,196,106,0.4);margin-bottom:6px}
+
+      /* Print button */
+      .print-btn{position:fixed;top:20px;right:20px;padding:10px 20px;
+        background:#00c46a;color:white;border:none;border-radius:10px;
+        font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;
+        cursor:pointer;box-shadow:0 4px 12px rgba(0,196,106,0.3);z-index:1000;
+        display:flex;align-items:center;gap:8px;transition:all 0.2s}
+      .print-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+      @media print{.print-btn{display:none}}
+
+      /* Section */
+      .section{background:white;border-radius:14px;padding:24px;margin-bottom:24px;
+        box-shadow:0 2px 8px rgba(0,0,0,0.06);page-break-inside:avoid}
+      .section-title{font-size:16px;font-weight:700;color:#1a1a2e;margin-bottom:20px;
+        padding-bottom:12px;border-bottom:2px solid #f0f0f0;
+        display:flex;align-items:center;gap:10px}
+
+      /* KPI grid */
+      .kpi-row{display:grid;gap:16px;margin-bottom:24px}
+      .kpi-4{grid-template-columns:repeat(4,1fr)}
+      .kpi-3{grid-template-columns:repeat(3,1fr)}
+      .kpi-card{background:#f8fafc;border-radius:12px;padding:18px;border:1px solid #e8ecf0}
+      .kpi-label{font-size:11px;font-weight:700;text-transform:uppercase;
+        letter-spacing:0.8px;color:#8b90b8;margin-bottom:8px}
+      .kpi-value{font-size:26px;font-weight:700;color:#1a1a2e;line-height:1}
+      .kpi-value.green{color:#00a855}
+      .kpi-value.amber{color:#c47c00}
+      .kpi-value.red{color:#c2203c}
+      .kpi-sub{font-size:11px;color:#9ba0bc;margin-top:5px}
+      .kpi-trend-up{font-size:11px;font-weight:600;color:#00a855;margin-top:4px}
+      .kpi-trend-dn{font-size:11px;font-weight:600;color:#c2203c;margin-top:4px}
+
+      /* Chart area */
+      .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+      .chart-box{background:#f8fafc;border-radius:12px;padding:20px;border:1px solid #e8ecf0}
+      .chart-box-title{font-size:13px;font-weight:700;color:#3a3d4a;margin-bottom:16px}
+      .chart-wrap{position:relative;height:220px}
+      .chart-full{grid-column:1/-1}
+
+      /* Table */
+      table{width:100%;border-collapse:collapse;font-size:13px}
+      thead th{background:#f0f4ff;padding:10px 12px;text-align:left;
+        font-size:11px;font-weight:700;text-transform:uppercase;
+        letter-spacing:0.6px;color:#5a607a;border-bottom:2px solid #e0e4f0}
+      tbody td{padding:11px 12px;border-bottom:1px solid #f0f2f8;color:#3a3d4a}
+      tbody tr:hover td{background:#f8fafc}
+      tbody tr:last-child td{border-bottom:none}
+      .mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+      .fw7{font-weight:700;color:#1a1a2e}
+      .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600}
+      .badge-g{background:#d1fae5;color:#059669}
+      .badge-a{background:#fef3c7;color:#b45309}
+      .badge-r{background:#fee2e2;color:#dc2626}
+      .badge-b{background:#dbeafe;color:#1d4ed8}
+
+      /* Split bar */
+      .split-bar{height:10px;border-radius:5px;background:#e8ecf0;overflow:hidden;margin:6px 0}
+      .split-fill{height:100%;border-radius:5px}
+
+      /* Battery bar */
+      .bat-bar{display:flex;align-items:center;gap:8px}
+      .bat-track{flex:1;height:6px;background:#e8ecf0;border-radius:3px;overflow:hidden}
+      .bat-fill{height:100%;border-radius:3px}
+      .bat-fill-h{background:#00a855}
+      .bat-fill-m{background:#c47c00}
+      .bat-fill-l{background:#c2203c}
+
+      /* Footer */
+      .report-footer{text-align:center;padding:24px;color:#9ba0bc;font-size:12px;margin-top:8px}
+
+      @media print{
+        body{background:white}
+        .report-wrap{padding:16px}
+        .section{box-shadow:none;border:1px solid #e8ecf0}
+        .chart-grid{page-break-inside:avoid}
+      }
+    `;
+  },
+
+  // ─── shared chart defaults ───────────────────────────────────
+  chartOpts(yCallback) {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { font: { family: 'Space Grotesk', size: 11 }, padding: 14, usePointStyle: true } },
+        tooltip: { backgroundColor: 'rgba(26,26,46,0.92)', padding: 10, cornerRadius: 8,
+          titleFont: { family: 'Space Grotesk', size: 12 },
+          bodyFont:  { family: 'Space Grotesk', size: 11 } }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { family: 'Space Grotesk', size: 11 }, color: '#8b90b8' } },
+        y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { family: 'Space Grotesk', size: 11 }, color: '#8b90b8',
+          callback: yCallback || function(v) { return v; } } }
+      }
+    };
+  },
+
+  greens: ['#00c46a','#00a855','#33d17a','#66f5b8','#007a3d','#00e5a0','#b3f5d9'],
+
+  // ─── header HTML ─────────────────────────────────────────────
+  headerHTML(personaLabel, personaIcon) {
+    var c = BaaSData.company;
+    var logoHTML = c.logo
+      ? '<img class="report-logo-img" src="' + c.logo + '" alt="logo">'
+      : '<div class="report-logo-icon">' + personaIcon + '</div>';
+    return '<div class="report-header">' +
+      '<div class="report-logo">' + logoHTML +
+        '<div><div class="report-company">' + (c.name || 'Smart Green Thailand') + '</div>' +
+          '<div class="report-title">' + (c.reportTitle || 'BaaS Operations Report') + '</div></div>' +
+      '</div>' +
+      '<div class="report-meta">' +
+        '<div class="report-persona-badge">' + personaIcon + ' ' + personaLabel + '</div>' +
+        '<div>' + (c.period || 'October 2025') + '</div>' +
+        '<div>Generated: ' + new Date().toLocaleDateString('en-GB') + '</div>' +
+      '</div>' +
+    '</div>';
+  },
+
+  // ─── open report in new window ───────────────────────────────
+  open(persona) {
+    var d = BaaSData;
+    var builders = { platform: this.buildPlatform, fleet: this.buildFleet, station: this.buildStation, battery: this.buildBattery };
+    var builder = builders[persona];
+    if (!builder) return;
+
+    var personaNames = { platform: T('tabs.platform'), fleet: T('tabs.fleet'), station: T('tabs.station'), battery: T('tabs.battery') };
+    var personaIcons = { platform: '💼', fleet: '🚛', station: '🏭', battery: '🔋' };
+
+    var body = builder.call(this, personaNames[persona], personaIcons[persona]);
+
+    var html = '<!DOCTYPE html><html lang="en"><head>' +
+      '<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>' + personaNames[persona] + ' Report — ' + (BaaSData.company.name || 'Smart Green Thailand') + '</title>' +
+      '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"><\/script>' +
+      '<style>' + this.css() + '<\/style>' +
+    '</head><body>' +
+      '<button class="print-btn" onclick="window.print()">🖨️ Print / Save PDF</button>' +
+      '<div class="report-wrap">' + body + '<div class="report-footer">Smart Green Thailand · BaaS Platform · ' + new Date().getFullYear() + '</div></div>' +
+    '<\/body><\/html>';
+
+    var w = window.open('', '_blank');
+    if (!w) { showToast('Please allow popups', 'error'); return; }
+    w.document.write(html);
+    w.document.close();
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  // PLATFORM OWNER REPORT
+  // ──────────────────────────────────────────────────────────────
+  buildPlatform(label, icon) {
+    var d = BaaSData; var mt = d.monthlyTrend; var split = d.revenueSplit;
+    var s = this;
+
+    var kpis = '<div class="kpi-row kpi-4">' +
+      s.kpi('🏭', T('platform.activeStations'), d.network.totalStations, d.network.totalStations + ' online', 'green') +
+      s.kpi('🚛', T('platform.activeTrucks'), d.network.activeTrucksToday + '/' + d.network.totalTrucks, d.network.totalBatteries + ' batteries') +
+      s.kpi('🔄', T('platform.swapsMonth'), d.network.totalSwapsMonth.toLocaleString(), '↑ 7.5% vs Sep', 'green') +
+      s.kpi('💰', T('platform.platformRevenue'), '฿' + split.platform.amount.toLocaleString(), split.platform.pct + '% of total', 'green') +
+    '</div>';
+
+    var splitRows = [
+      { name: T('platform.batteryOwners'), amount: split.battery.amount, pct: split.battery.pct, color: '#00c46a' },
+      { name: T('platform.stationOwners'), amount: split.station.amount, pct: split.station.pct, color: '#4d9fff' },
+      { name: T('platform.platformFee'),   amount: split.platform.amount, pct: split.platform.pct, color: '#a78bfa' },
+    ];
+    var splitHTML = splitRows.map(function(r) {
+      return '<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;margin-bottom:4px">' +
+        '<span style="font-size:13px;font-weight:600">' + r.name + '</span>' +
+        '<span style="font-size:14px;font-weight:700">฿' + r.amount.toLocaleString() + ' <span style="font-size:12px;color:#8b90b8">(' + r.pct + '%)</span></span></div>' +
+        '<div class="split-bar"><div class="split-fill" style="width:' + r.pct + '%;background:' + r.color + '"></div></div></div>';
+    }).join('') +
+    '<div style="border-top:2px solid #f0f0f0;margin-top:8px;padding-top:12px;display:flex;justify-content:space-between">' +
+      '<span style="font-weight:700">' + T('platform.totalNetwork') + '</span>' +
+      '<span style="font-size:18px;font-weight:700">฿' + split.total.toLocaleString() + '</span></div>';
+
+    var stationRows = d.stations.map(function(st) {
+      var util = Math.round(st.swapsToday/30*100);
+      return '<tr><td class="fw7">' + st.name + '</td><td>' + st.type + '</td>' +
+        '<td><span class="badge badge-' + (st.uptimePercent>=99?'g':'a') + '">' + st.uptimePercent + '%</span></td>' +
+        '<td>' + st.swapsMonth + '</td><td class="fw7">฿' + st.revenueMonth.toLocaleString() + '</td>' +
+        '<td>' + st.energyMonthKwh.toLocaleString() + ' kWh</td>' +
+        '<td><div class="bat-bar"><div class="bat-track"><div class="bat-fill bat-fill-h" style="width:' + util + '%"></div></div><span style="font-size:11px;font-weight:600">' + util + '%</span></div></td></tr>';
+    }).join('');
+
+    var txRows = d.swaps.slice(0,6).map(function(sw) {
+      return '<tr><td class="mono">' + sw.id + '</td><td>' + sw.datetime + '</td>' +
+        '<td class="fw7">' + sw.plate + '</td><td>' + sw.station + '</td>' +
+        '<td class="mono">' + sw.netKwh.toFixed(2) + '</td>' +
+        '<td class="mono fw7">฿' + sw.cost + '</td>' +
+        '<td class="mono" style="color:#00a855">฿' + sw.platformFee + '</td>' +
+        '<td><span class="badge badge-' + (sw.inNetwork?'g':'a') + '">' + (sw.inNetwork?T('common.inNetwork'):T('common.outNetwork')) + '</span></td></tr>';
+    }).join('');
+
+    var esgCards = '<div class="kpi-row kpi-4">' +
+      s.kpi('🌱', T('platform.co2Month'), d.esg.co2SavedMonth + ' t', T('platform.co2Compare'), 'green') +
+      s.kpi('♻️', T('platform.renewableEnergy'), d.esg.renewablePct + '%', d.esg.kwhFromRenewable.toLocaleString() + ' kWh') +
+      s.kpi('🌳', T('platform.treesEquiv'), d.esg.treesEquivalent.toLocaleString(), T('platform.cumulativeTotal'), 'green') +
+      s.kpi('💎', T('platform.carbonCredit'), d.esg.carbonCreditEligible + ' t', T('platform.carbonEligible'), 'amber') +
+    '</div>';
+
+    var chartScript = '<script>' +
+      'var g=' + JSON.stringify(s.greens) + ';' +
+      'var mt=' + JSON.stringify(mt) + ';' +
+      'var split=' + JSON.stringify(split) + ';' +
+      // Revenue stacked bar
+      'new Chart(document.getElementById("c-rev"),{type:"bar",data:{labels:mt.labels,datasets:[' +
+        '{label:"' + T('platform.stationOwners') + '",data:mt.stationRevenue,backgroundColor:g[1]+"cc",borderRadius:4,stack:"r"},' +
+        '{label:"' + T('platform.batteryOwners') + '",data:mt.batteryRevenue,backgroundColor:g[0]+"cc",borderRadius:4,stack:"r"},' +
+        '{label:"' + T('platform.platformFee') + '",data:mt.platformRevenue,backgroundColor:"#a78bfa99",borderRadius:4,stack:"r"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{family:"Space Grotesk",size:11},padding:12,usePointStyle:true}},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8}},scales:{x:{stacked:true,grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{stacked:true,grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return "฿"+(v/1000).toFixed(0)+"k"}}}}}});' +
+      // Split donut
+      'new Chart(document.getElementById("c-split"),{type:"doughnut",data:{labels:["' + T('platform.batteryOwners') + '","' + T('platform.stationOwners') + '","' + T('platform.platformFee') + '"],datasets:[{data:[split.battery.amount,split.station.amount,split.platform.amount],backgroundColor:[g[0],g[1],"#a78bfa"],borderWidth:0,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:"65%",plugins:{legend:{position:"bottom",labels:{font:{family:"Space Grotesk",size:11},padding:14,usePointStyle:true}},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8,callbacks:{label:function(ctx){var k=["battery","station","platform"];return " ฿"+ctx.parsed.toLocaleString()+" ("+split[k[ctx.dataIndex]].pct+"%)"}}}}}});' +
+      // Swap trend line
+      'new Chart(document.getElementById("c-swap"),{type:"line",data:{labels:mt.labels,datasets:[{label:"Swaps",data:mt.swapCount,borderColor:g[0],backgroundColor:g[0]+"22",fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:g[0],pointBorderColor:"#fff",pointBorderWidth:2,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8}},scales:{x:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}}}}});' +
+      // CO2 area
+      'new Chart(document.getElementById("c-co2"),{type:"line",data:{labels:mt.labels,datasets:[{label:"CO₂ Saved (t)",data:mt.carbonSaved,borderColor:"#00a855",backgroundColor:"rgba(0,168,85,0.15)",fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:"#00a855",pointBorderColor:"#fff",pointBorderWidth:2,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8}},scales:{x:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}}}}});' +
+    '<\/script>';
+
+    return this.headerHTML(label, icon) +
+      '<div class="section"><div class="section-title">📊 ' + T('platform.swapsMonth') + ' & Network KPIs</div>' + kpis + '</div>' +
+      '<div class="section"><div class="section-title">💸 ' + T('platform.revenueDistribution') + '</div>' +
+        '<div class="chart-grid">' +
+          '<div class="chart-box chart-full"><div class="chart-box-title">📈 ' + T('platform.monthlyRevenueTrend') + '</div><div class="chart-wrap"><canvas id="c-rev"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">🥧 ' + T('platform.revenueSplit') + '</div><div class="chart-wrap"><canvas id="c-split"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">' + T('platform.revenueDistribution') + '</div>' + splitHTML + '</div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">🔄 Swap Volume & ' + T('platform.stationPerformance') + '</div>' +
+        '<div class="chart-grid">' +
+          '<div class="chart-box"><div class="chart-box-title">Monthly Swaps</div><div class="chart-wrap"><canvas id="c-swap"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">Station Details</div>' +
+            '<table><thead><tr><th>Station</th><th>Type</th><th>' + T('common.uptime') + '</th><th>Swaps</th><th>' + T('common.revenue') + '</th><th>kWh</th><th>Util.</th></tr></thead><tbody>' + stationRows + '</tbody></table>' +
+          '</div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">🌿 ' + T('platform.esgTitle') + '</div>' + esgCards +
+        '<div class="chart-grid" style="margin-top:20px">' +
+          '<div class="chart-box chart-full"><div class="chart-box-title">🌱 CO₂ Saved Trend</div><div class="chart-wrap"><canvas id="c-co2"></canvas></div></div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">🔄 ' + T('platform.recentTx') + '</div>' +
+        '<table><thead><tr><th>ID</th><th>Date/Time</th><th>Truck</th><th>Station</th><th>kWh</th><th>Total</th><th>Fee</th><th>Network</th></tr></thead>' +
+        '<tbody>' + txRows + '</tbody></table></div>' +
+      chartScript;
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  // FLEET OWNER REPORT
+  // ──────────────────────────────────────────────────────────────
+  buildFleet(label, icon) {
+    var d = BaaSData; var mt = d.monthlyTrend; var dt = d.dailyTrend;
+    var s = this; var isPenalty = true; // show penalty scenario data
+
+    var kpis = '<div class="kpi-row kpi-4">' +
+      s.kpi('🚛', T('fleet.activeTodayLabel'), d.network.activeTrucksToday + '/' + d.network.totalTrucks, '6 on route · 1 at station', 'green') +
+      s.kpi('🔄', T('fleet.swapsMonth'), d.network.totalSwapsMonth, '↑ 12% vs Sep', 'green') +
+      s.kpi('⚡', T('fleet.energyMonth'), (d.network.totalSwapsMonth*185).toLocaleString() + ' kWh', '') +
+      s.kpi('💰', T('fleet.costMonth'), '฿' + (d.network.totalSwapsMonth*387).toLocaleString(), T('fleet.avgPerSwap')) +
+    '</div>';
+
+    var costAnalysis = '<div class="kpi-row kpi-4">' +
+      s.kpi('📍', T('fleet.costPerKm'), '฿2.34', '↑ 5% vs last month', 'amber') +
+      s.kpi('🔄', T('fleet.costPerSwap'), '฿387', T('common.average')) +
+      s.kpi('🛣️', T('fleet.totalKm'), '80,350 km', T('fleet.combinedKm')) +
+      s.kpi('⚠️', T('fleet.penaltyLabel'), '฿193', 'TRK-008 · EXT-01', 'red') +
+    '</div>';
+
+    var truckRows = d.trucks.map(function(t) {
+      var sc = t.soc<30?'l':t.soc<60?'m':'h';
+      var cl = t.status==='active'?'g':t.status==='at-station'?'a':'b';
+      var stLbl = t.status==='active'?T('common.active'):t.status==='at-station'?T('common.atStation'):T('common.idle');
+      return '<tr><td class="fw7">' + t.plate + '</td><td>' + t.driver + '</td><td>' + t.route + '</td>' +
+        '<td><div class="bat-bar"><div class="bat-track"><div class="bat-fill bat-fill-' + sc + '" style="width:' + t.soc + '%"></div></div>' +
+        '<span style="font-size:11px;font-weight:600;min-width:30px">' + t.soc + '%</span></div></td>' +
+        '<td class="mono">฿' + t.costToday.toLocaleString() + '</td>' +
+        '<td><span class="badge badge-' + cl + '">' + stLbl + '</span></td></tr>';
+    }).join('');
+
+    var swapRows = d.swaps.map(function(sw) {
+      return '<tr><td>' + sw.datetime + '</td><td class="fw7">' + sw.plate + '</td>' +
+        '<td>' + sw.driver + '</td><td>' + sw.station + '</td>' +
+        '<td class="mono">' + sw.netKwh.toFixed(2) + '</td><td class="mono">' + sw.durationMin + ' min</td>' +
+        '<td class="mono fw7" style="color:' + (sw.inNetwork?'#1a1a2e':'#c47c00') + '">฿' + sw.cost + (sw.inNetwork?'':' ⚠️') + '</td>' +
+        '<td><span class="badge badge-' + (sw.inNetwork?'g':'a') + '">' + (sw.inNetwork?T('common.paid'):T('common.penalty')) + '</span></td></tr>';
+    }).join('');
+
+    var chartScript = '<script>' +
+      'var g=' + JSON.stringify(s.greens) + ';' +
+      'var mt=' + JSON.stringify(mt) + ';' +
+      'var dt=' + JSON.stringify(dt) + ';' +
+      // Monthly cost line
+      'new Chart(document.getElementById("fc-cost"),{type:"line",data:{labels:mt.labels,datasets:[{label:"Total Cost (฿)",data:mt.totalCost,borderColor:g[0],backgroundColor:g[0]+"22",fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:g[0],pointBorderColor:"#fff",pointBorderWidth:2,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8,callbacks:{label:function(ctx){return " ฿"+ctx.parsed.y.toLocaleString()}}}},scales:{x:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return "฿"+(v/1000).toFixed(0)+"k"}}}}}});' +
+      // Cost per km line
+      'new Chart(document.getElementById("fc-km"),{type:"line",data:{labels:mt.labels,datasets:[{label:"Cost/km (฿)",data:mt.costPerKm,borderColor:g[1],backgroundColor:g[1]+"22",fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:g[1],pointBorderColor:"#fff",pointBorderWidth:2,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8}},scales:{x:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return "฿"+v.toFixed(2)}}}}}});' +
+      // Daily swaps bar
+      'new Chart(document.getElementById("fc-daily"),{type:"bar",data:{labels:dt.labels,datasets:[{label:"Swaps",data:dt.swaps,backgroundColor:dt.swaps.map(function(v,i){return v===0?"rgba(0,0,0,0.05)":i===dt.swaps.length-1?"'+g[0]+'":"'+g[1]+'99";}),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8}},scales:{x:{grid:{display:false},ticks:{font:{family:"Space Grotesk",size:9},color:"#8b90b8",maxRotation:45}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}}}}});' +
+      // Energy bar
+      'new Chart(document.getElementById("fc-energy"),{type:"bar",data:{labels:mt.labels,datasets:[{label:"Energy (kWh)",data:mt.energyKwh,backgroundColor:g[0]+"99",borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8,callbacks:{label:function(ctx){return " "+ctx.parsed.y.toLocaleString()+" kWh"}}}},scales:{x:{grid:{display:false},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return (v/1000).toFixed(0)+"k"}}}}}});' +
+    '<\/script>';
+
+    return this.headerHTML(label, icon) +
+      '<div class="section"><div class="section-title">📊 Fleet Performance KPIs</div>' + kpis + '</div>' +
+      '<div class="section"><div class="section-title">💰 Cost Analysis</div>' + costAnalysis +
+        '<div class="chart-grid" style="margin-top:20px">' +
+          '<div class="chart-box"><div class="chart-box-title">📈 ' + T('fleet.costTrend') + '</div><div class="chart-wrap"><canvas id="fc-cost"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">📍 Cost per km Trend</div><div class="chart-wrap"><canvas id="fc-km"></canvas></div></div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">🚛 Truck Status & Battery</div>' +
+        '<table><thead><tr><th>Plate</th><th>' + T('fleet.colDriver') + '</th><th>Route</th><th>Battery</th><th>Cost Today</th><th>' + T('common.status') + '</th></tr></thead>' +
+        '<tbody>' + truckRows + '</tbody></table></div>' +
+      '<div class="section"><div class="section-title">🔄 ' + T('fleet.dailySwaps') + ' & Energy</div>' +
+        '<div class="chart-grid">' +
+          '<div class="chart-box"><div class="chart-box-title">Daily Swaps — October</div><div class="chart-wrap"><canvas id="fc-daily"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">Monthly Energy (kWh)</div><div class="chart-wrap"><canvas id="fc-energy"></canvas></div></div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">🔄 ' + T('fleet.swapHistory') + '</div>' +
+        '<table><thead><tr><th>Date/Time</th><th>Truck</th><th>Driver</th><th>Station</th><th>kWh</th><th>Duration</th><th>Cost</th><th>Status</th></tr></thead>' +
+        '<tbody>' + swapRows + '</tbody></table></div>' +
+      chartScript;
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  // STATION OWNER REPORT
+  // ──────────────────────────────────────────────────────────────
+  buildStation(label, icon) {
+    var d = BaaSData; var st = d.stations[0]; var dt = d.dailyTrend;
+    var s = this;
+
+    var kpis = '<div class="kpi-row kpi-4">' +
+      s.kpi('💰', T('station.revenueToday'), '฿' + st.revenueToday.toLocaleString(), 'Month: ฿' + st.revenueMonth.toLocaleString(), 'green') +
+      s.kpi('🔄', T('station.swapsToday'), st.swapsToday, 'Month: ' + st.swapsMonth) +
+      s.kpi('🔋', T('station.batteriesReady'), st.batteriesReady, st.batteriesCharging + ' charging · ' + st.batteriesInUse + ' in use', 'green') +
+      s.kpi('⚡', T('station.chargersActive'), st.chargersActive + '/' + st.chargers, Math.round(st.chargersActive/st.chargers*100) + '% util.') +
+    '</div>';
+
+    var batRows = d.batteries.filter(function(b){return b.location==='ST-001';}).map(function(b) {
+      var sc = b.soc<30?'l':b.soc<60?'m':'h';
+      var bc = b.status==='ready'?'g':b.status==='charging'?'a':'b';
+      return '<tr><td class="fw7">' + b.id + '</td>' +
+        '<td><div class="bat-bar"><div class="bat-track"><div class="bat-fill bat-fill-' + sc + '" style="width:' + b.soc + '%"></div></div><span style="font-size:11px;font-weight:600">' + b.soc + '%</span></div></td>' +
+        '<td><span class="badge badge-' + (b.soh>=90?'g':b.soh>=80?'a':'r') + '">' + b.soh + '%</span></td>' +
+        '<td class="mono">' + b.cycles + '</td>' +
+        '<td><span class="badge badge-' + bc + '">' + b.status + '</span></td>' +
+        '<td style="color:#8b90b8;font-size:12px">' + (b.rack||'—') + '</td></tr>';
+    }).join('');
+
+    var swapRows = d.swaps.filter(function(sw){return sw.station==='ST-001';}).map(function(sw) {
+      return '<tr><td>' + sw.datetime + '</td><td class="fw7">' + sw.plate + '</td>' +
+        '<td>' + sw.driver + '</td><td class="mono">' + sw.netKwh.toFixed(2) + '</td>' +
+        '<td class="mono">' + sw.durationMin + ' min</td>' +
+        '<td class="mono fw7" style="color:#00a855">฿' + sw.stationShare + '</td></tr>';
+    }).join('');
+
+    var chartScript = '<script>' +
+      'var g=' + JSON.stringify(s.greens) + ';' +
+      'var dt=' + JSON.stringify(dt) + ';' +
+      // Daily revenue bar
+      'new Chart(document.getElementById("sc-rev"),{type:"bar",data:{labels:dt.labels,datasets:[{label:"Revenue (฿)",data:dt.revenue,backgroundColor:dt.revenue.map(function(v){return v===0?"rgba(0,0,0,0.04)":"'+s.greens[0]+'99";}),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8,callbacks:{label:function(ctx){return " ฿"+ctx.parsed.y.toLocaleString()}}}},scales:{x:{grid:{display:false},ticks:{font:{family:"Space Grotesk",size:9},color:"#8b90b8",maxRotation:45}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return "฿"+(v/1000).toFixed(0)+"k"}}}}}});' +
+      // Charger utilization bar
+      'new Chart(document.getElementById("sc-chg"),{type:"bar",data:{labels:["CHG-1","CHG-2","CHG-3","CHG-4","CHG-5","CHG-6"],datasets:[{label:"Utilization %",data:[88,92,75,83,67,45],backgroundColor:["'+s.greens[0]+'","'+s.greens[0]+'","'+s.greens[1]+'","'+s.greens[1]+'","'+s.greens[2]+'","'+s.greens[2]+'"],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8,callbacks:{label:function(ctx){return " "+ctx.parsed.y+"%"}}}},scales:{x:{grid:{display:false},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{max:100,grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return v+"%"}}}}}});' +
+      // Daily swaps bar
+      'new Chart(document.getElementById("sc-swap"),{type:"bar",data:{labels:dt.labels,datasets:[{label:"Swaps",data:dt.swaps,backgroundColor:dt.swaps.map(function(v){return v===0?"rgba(0,0,0,0.04)":"'+s.greens[2]+'aa";}),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8}},scales:{x:{grid:{display:false},ticks:{font:{family:"Space Grotesk",size:9},color:"#8b90b8",maxRotation:45}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}}}}});' +
+      // Energy area
+      'new Chart(document.getElementById("sc-energy"),{type:"line",data:{labels:dt.labels,datasets:[{label:"Energy (kWh)",data:dt.energy,borderColor:"'+s.greens[1]+'",backgroundColor:"'+s.greens[1]+'22",fill:true,tension:0.4,pointRadius:2,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8,callbacks:{label:function(ctx){return " "+ctx.parsed.y.toLocaleString()+" kWh"}}}},scales:{x:{grid:{display:false},ticks:{font:{family:"Space Grotesk",size:9},color:"#8b90b8",maxRotation:45}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}}}}});' +
+    '<\/script>';
+
+    return this.headerHTML(label, icon) +
+      '<div class="section"><div class="section-title">📊 Station KPIs — ' + st.name + '</div>' + kpis + '</div>' +
+      '<div class="section"><div class="section-title">💰 ' + T('station.dailyRevenue') + ' & ' + T('station.swapsToday') + '</div>' +
+        '<div class="chart-grid">' +
+          '<div class="chart-box"><div class="chart-box-title">Daily Revenue (฿) — October</div><div class="chart-wrap"><canvas id="sc-rev"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">Daily Swaps — October</div><div class="chart-wrap"><canvas id="sc-swap"></canvas></div></div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">⚡ ' + T('station.chargerUtil') + ' & Energy</div>' +
+        '<div class="chart-grid">' +
+          '<div class="chart-box"><div class="chart-box-title">' + T('station.chargerUtil') + '</div><div class="chart-wrap"><canvas id="sc-chg"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">Daily Energy (kWh)</div><div class="chart-wrap"><canvas id="sc-energy"></canvas></div></div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">🔋 ' + T('station.battInventory') + '</div>' +
+        '<table><thead><tr><th>Battery</th><th>SOC</th><th>SOH</th><th>Cycles</th><th>Status</th><th>Rack</th></tr></thead>' +
+        '<tbody>' + batRows + '</tbody></table></div>' +
+      '<div class="section"><div class="section-title">🔄 Swap Transactions</div>' +
+        '<table><thead><tr><th>Date/Time</th><th>Truck</th><th>Driver</th><th>Net kWh</th><th>Duration</th><th>Revenue</th></tr></thead>' +
+        '<tbody>' + swapRows + '</tbody></table></div>' +
+      chartScript;
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  // BATTERY ASSET OWNER REPORT
+  // ──────────────────────────────────────────────────────────────
+  buildBattery(label, icon) {
+    var d = BaaSData; var bats = d.batteries; var mt = d.monthlyTrend;
+    var s = this;
+    var totalRev = d.batteryOwners.reduce(function(acc,o){return acc+o.revenueMonth;},0);
+    var avgSOH   = Math.round(bats.reduce(function(acc,b){return acc+b.soh;},0)/bats.length);
+    var avgCyc   = Math.round(bats.reduce(function(acc,b){return acc+b.cycles;},0)/bats.length);
+
+    var kpis = '<div class="kpi-row kpi-4">' +
+      s.kpi('🔋', T('battery.totalBatteries'), bats.length, bats.filter(function(b){return b.status==='ready';}).length + ' ready · ' + bats.filter(function(b){return b.status==='charging';}).length + ' charging') +
+      s.kpi('💰', T('battery.revenueMonth'), '฿' + totalRev.toLocaleString(), 'Avg ฿' + Math.round(totalRev/bats.length).toLocaleString() + '/battery', 'green') +
+      s.kpi('❤️', T('battery.avgSOH'), avgSOH + '%', T('battery.fleetHealth'), avgSOH>=88?'green':'amber') +
+      s.kpi('🔁', T('battery.avgCycles'), avgCyc, T('battery.usefulLife')) +
+    '</div>';
+
+    var riskCards = '<div class="kpi-row kpi-3">' +
+      s.kpi('🟡', T('battery.sohWarning'), bats.filter(function(b){return b.soh<85;}).length, T('battery.needAttention'), 'amber') +
+      s.kpi('🔴', T('battery.highCycles'), bats.filter(function(b){return b.cycles>450;}).length, T('battery.planReplacement'), 'red') +
+      s.kpi('✅', T('battery.healthyBatt'), bats.filter(function(b){return b.soh>=85&&b.cycles<=450;}).length, T('battery.sohCriteria'), 'green') +
+    '</div>';
+
+    var batRows = bats.map(function(b) {
+      var sc = b.soc<30?'l':b.soc<60?'m':'h';
+      var risk = b.soh<85?'r':b.cycles>450?'a':'g';
+      var riskLbl = b.soh<85?T('common.high'):b.cycles>450?T('common.medium'):T('common.low');
+      return '<tr><td class="fw7">' + b.id + '</td><td style="font-size:11px;color:#8b90b8">' + b.owner + '</td>' +
+        '<td><div class="bat-bar"><div class="bat-track"><div class="bat-fill bat-fill-' + sc + '" style="width:' + b.soc + '%"></div></div><span style="font-size:11px;font-weight:600">' + b.soc + '%</span></div></td>' +
+        '<td><span class="badge badge-' + (b.soh>=90?'g':b.soh>=80?'a':'r') + '">' + b.soh + '%</span></td>' +
+        '<td class="mono">' + b.cycles + '</td>' +
+        '<td class="mono fw7" style="color:#00a855">฿' + b.revenueMonth.toLocaleString() + '</td>' +
+        '<td><span class="badge badge-' + risk + '">' + riskLbl + '</span></td></tr>';
+    }).join('');
+
+    var ownerRows = d.batteryOwners.map(function(o) {
+      return '<tr><td class="fw7">' + o.name + '</td><td>' + o.batteries + '</td>' +
+        '<td class="fw7" style="color:#00a855">฿' + o.revenueMonth.toLocaleString() + '</td>' +
+        '<td>฿' + Math.round(o.revenueMonth/o.batteries).toLocaleString() + '</td>' +
+        '<td>฿' + o.revenueTotal.toLocaleString() + '</td></tr>';
+    }).join('');
+
+    var labels12 = ['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11','M12'];
+    var sohDatasets = JSON.stringify(bats.slice(0,5).map(function(b,i) {
+      return { label: b.id, data: labels12.map(function(_,m){ return Math.max(70, b.soh-(m*0.8)-(b.cycles/300*m*0.3)).toFixed(1); }),
+        borderColor: s.greens[i], backgroundColor: 'transparent', borderWidth: 2, tension: 0.4, pointRadius: 3 };
+    }));
+
+    var revDatasets = JSON.stringify(d.batteryOwners.map(function(o,i) {
+      return { label: o.name.split(' ').slice(0,2).join(' '),
+        data: mt.labels.map(function(_,m){ return Math.round(o.revenueMonth*(0.85+m*0.03)); }),
+        backgroundColor: s.greens[i*2] + 'cc', borderRadius: 4, stack: 'r' };
+    }));
+
+    var chartScript = '<script>' +
+      'var g=' + JSON.stringify(s.greens) + ';' +
+      'var labels12=' + JSON.stringify(labels12) + ';' +
+      'var mtLabels=' + JSON.stringify(mt.labels) + ';' +
+      // SOH degradation
+      'new Chart(document.getElementById("bc-soh"),{type:"line",data:{labels:labels12,datasets:' + sohDatasets + '},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{family:"Space Grotesk",size:10},usePointStyle:true,padding:10}},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8}},scales:{x:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:10},color:"#8b90b8"}},y:{min:60,max:100,grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return v+"%"}}}}}});' +
+      // Revenue stacked bar
+      'new Chart(document.getElementById("bc-rev"),{type:"bar",data:{labels:mtLabels,datasets:' + revDatasets + '},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{family:"Space Grotesk",size:10},usePointStyle:true,padding:10}},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8,callbacks:{label:function(ctx){return " ฿"+ctx.parsed.y.toLocaleString()}}}},scales:{x:{stacked:true,grid:{display:false},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{stacked:true,grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return "฿"+(v/1000).toFixed(0)+"k"}}}}}});' +
+      // Cycles scatter / bar
+      'new Chart(document.getElementById("bc-cyc"),{type:"bar",data:{labels:' + JSON.stringify(bats.map(function(b){return b.id;})) + ',datasets:[{label:"Cycle Count",data:' + JSON.stringify(bats.map(function(b){return b.cycles;})) + ',backgroundColor:' + JSON.stringify(bats.map(function(b){return b.cycles>450?"#ffb30099":b.cycles>350?"#00c46a88":"#00c46a99";})) + ',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8}},scales:{x:{grid:{display:false},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}}}}});' +
+      // SOH bar
+      'new Chart(document.getElementById("bc-soh2"),{type:"bar",data:{labels:' + JSON.stringify(bats.map(function(b){return b.id;})) + ',datasets:[{label:"SOH %",data:' + JSON.stringify(bats.map(function(b){return b.soh;})) + ',backgroundColor:' + JSON.stringify(bats.map(function(b){return b.soh>=90?"#00c46a99":b.soh>=80?"#ffb30099":"#ff4d6a99";})) + ',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(26,26,46,0.92)",padding:10,cornerRadius:8,callbacks:{label:function(ctx){return " "+ctx.parsed.y+"%"}}}},scales:{x:{grid:{display:false},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8"}},y:{min:60,max:100,grid:{color:"rgba(0,0,0,0.05)"},ticks:{font:{family:"Space Grotesk",size:11},color:"#8b90b8",callback:function(v){return v+"%"}}}}}});' +
+    '<\/script>';
+
+    return this.headerHTML(label, icon) +
+      '<div class="section"><div class="section-title">📊 Portfolio KPIs</div>' + kpis + '</div>' +
+      '<div class="section"><div class="section-title">⚠️ ' + T('battery.riskMonitor') + '</div>' + riskCards + '</div>' +
+      '<div class="section"><div class="section-title">❤️ Battery Health & Degradation</div>' +
+        '<div class="chart-grid">' +
+          '<div class="chart-box"><div class="chart-box-title">SOH Degradation Forecast (12 months)</div><div class="chart-wrap"><canvas id="bc-soh"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">Current SOH by Battery</div><div class="chart-wrap"><canvas id="bc-soh2"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">Cycle Count by Battery</div><div class="chart-wrap"><canvas id="bc-cyc"></canvas></div></div>' +
+          '<div class="chart-box"><div class="chart-box-title">Monthly Revenue by Owner</div><div class="chart-wrap"><canvas id="bc-rev"></canvas></div></div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">🔋 Battery Detail</div>' +
+        '<table><thead><tr><th>Battery</th><th>Owner</th><th>SOC</th><th>SOH</th><th>Cycles</th><th>Rev. Month</th><th>Risk</th></tr></thead>' +
+        '<tbody>' + batRows + '</tbody></table></div>' +
+      '<div class="section"><div class="section-title">💰 Revenue by Owner</div>' +
+        '<table><thead><tr><th>Owner</th><th>Batteries</th><th>Rev. Month</th><th>Avg/Battery</th><th>Total Revenue</th></tr></thead>' +
+        '<tbody>' + ownerRows + '</tbody></table></div>' +
+      chartScript;
+  },
+
+  // ─── helper: single KPI card ─────────────────────────────────
+  kpi(icon, label, value, sub, color) {
+    return '<div class="kpi-card">' +
+      '<div style="font-size:22px;margin-bottom:8px">' + icon + '</div>' +
+      '<div class="kpi-label">' + label + '</div>' +
+      '<div class="kpi-value' + (color?' '+color:'') + '">' + value + '</div>' +
+      (sub ? '<div class="kpi-sub">' + sub + '</div>' : '') +
+    '</div>';
+  },
+};
+
+console.log('[BaaS Demo] report-generator.js loaded ✓');
+
+</script>
+<script>
+// ============================================================
+// BASE APP CONTROLLER
+// ============================================================
+
+const BaaSApp = {
+  currentTab:   'platform',
+  currentScene: 1,
+  screens:      {},
+
+  // Register screen module
+  registerScreen(id, module) {
+    this.screens[id] = module;
+    console.log(`[BaaS] Screen registered: ${id}`);
+  },
+
+  // Switch tab
+  switchTab(id) {
+    // Deactivate all panels & buttons
+    document.querySelectorAll('.screen-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+    // Activate target
+    document.getElementById(`panel-${id}`)?.classList.add('active');
+    document.getElementById(`tab-${id}`)?.classList.add('active');
+
+    this.currentTab = id;
+
+    // Render
+    this.renderCurrentScreen();
+  },
+
+  // Switch scene
+  switchScene(n) {
+    this.currentScene = n;
+
+    // Update scene buttons
+    document.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`scene-btn-${n}`)?.classList.add('active');
+
+    // Re-render all registered screens
+    Object.keys(this.screens).forEach(id => {
+      const panel = document.getElementById(`panel-${id}`);
+      if (panel && this.screens[id]?.render) {
+        this.screens[id].render(n, panel);
+      }
+    });
+
+    showToast(`Scene ${n}: ${BaaSData.scenes[n-1].title}`);
+  },
+
+  // Render current screen only
+  renderCurrentScreen() {
+    const id    = this.currentTab;
+    const panel = document.getElementById(`panel-${id}`);
+    if (panel && this.screens[id]?.render) {
+      this.screens[id].render(this.currentScene, panel);
+    }
+  },
+
+  // Init
+  init() {
+    this.buildSceneBar();
+    this.loadSettings();
+
+    // Init all screens
+    setTimeout(() => {
+      Object.keys(this.screens).forEach(id => {
+        const panel = document.getElementById(`panel-${id}`);
+        if (panel && this.screens[id]?.render) {
+          this.screens[id].render(this.currentScene, panel);
+        }
+      });
+    }, 100);
+
+    console.log('[BaaS] App initialized ✓');
+  },
+
+  buildSceneBar() {
+    const container = document.getElementById('scene-buttons');
+    container.style.display = 'flex';
+    container.style.alignItems = 'center';
+    container.style.gap = '8px';
+
+    BaaSData.scenes.forEach((s, i) => {
+      if (i > 0) {
+        const arrow = document.createElement('span');
+        arrow.className = 'scene-arrow';
+        arrow.textContent = '→';
+        container.appendChild(arrow);
+      }
+
+      const btn = document.createElement('button');
+      btn.className = 'scene-btn' + (s.id === 6 ? ' penalty' : '') + (s.id === 1 ? ' active' : '');
+      btn.id = 'scene-btn-' + s.id;
+      btn.innerHTML = '<span class="scene-icon">' + s.icon + '</span>' +
+                      '<span class="scene-title">' + T('scenes.' + s.id + '.title') + '</span>';
+      btn.onclick = () => BaaSApp.switchScene(s.id);
+      container.appendChild(btn);
+    });
+  },
+
+  loadSettings() {
+    const saved = localStorage.getItem('baas-settings');
+    if (saved) {
+      const s = JSON.parse(saved);
+      BaaSData.setCompany(s.name, s.logo, s.reportTitle);
+      this.applyCompanyUI(s.name, s.logo);
+      if (s.name)        document.getElementById('input-company-name').value  = s.name;
+      if (s.reportTitle) document.getElementById('input-report-title').value  = s.reportTitle;
+    }
+    const theme = localStorage.getItem('baas-theme') || 'dark';
+    setTheme(theme);
+    const lang = localStorage.getItem('baas-lang') || 'en';
+    BaaSLang.set(lang);
+    document.getElementById('btn-th').classList.toggle('active', lang === 'th');
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  },
+
+  updateLabels() {
+    // Update sidebar tab names
+    var tabs = {
+      platform: ['tabs.platform','tabs.webDashboard'],
+      fleet:    ['tabs.fleet','tabs.webDashboard'],
+      station:  ['tabs.station','tabs.tabletPortrait'],
+      battery:  ['tabs.battery','tabs.webDashboard'],
+      forklift: ['tabs.forklift','tabs.tabletLandscape'],
+      driver:   ['tabs.driver','tabs.mobileApp'],
+    };
+    Object.keys(tabs).forEach(function(id) {
+      var btn = document.getElementById('tab-' + id);
+      if (!btn) return;
+      var nameEl = btn.querySelector('.tab-name');
+      var devEl  = btn.querySelector('.tab-device');
+      if (nameEl) nameEl.textContent = T(tabs[id][0]);
+      if (devEl)  devEl.textContent  = T(tabs[id][1]);
+    });
+    // Update scene bar titles
+    BaaSData.scenes.forEach(function(s) {
+      var btn = document.getElementById('scene-btn-' + s.id);
+      if (!btn) return;
+      var titleEl = btn.querySelector('.scene-title');
+      if (titleEl) titleEl.textContent = T('scenes.' + s.id + '.title');
+    });
+    // Update topbar company label
+    var cn = document.getElementById('topbar-company-name');
+    if (cn && !BaaSData.company.name) cn.textContent = 'Smart Green Thailand';
+  },
+
+  applyCompanyUI(name, logo) {
+    if (name) document.getElementById('topbar-company-name').textContent = name;
+    if (logo) {
+      const container = document.getElementById('topbar-logo-container');
+      container.innerHTML = `<img src="${logo}" class="topbar-logo-img" alt="logo">`;
+    }
+  },
+};
+
+// ============================================================
+// GLOBAL FUNCTIONS (called by HTML)
+// ============================================================
+
+function switchTab(id) { BaaSApp.switchTab(id); }
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('btn-dark') .classList.toggle('active', theme === 'dark');
+  document.getElementById('btn-light').classList.toggle('active', theme === 'light');
+  localStorage.setItem('baas-theme', theme);
+  setTimeout(() => BaaSApp.renderCurrentScreen(), 50);
+}
+
+function setLang(lang) {
+  BaaSLang.set(lang);
+  document.getElementById('btn-th').classList.toggle('active', lang === 'th');
+  document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  // Re-render sidebar labels, scene bar, and current screen
+  BaaSApp.updateLabels();
+  BaaSApp.renderCurrentScreen();
+  showToast(lang === 'th' ? 'เปลี่ยนเป็นภาษาไทย 🇹🇭' : 'Switched to English 🇬🇧');
+}
+
+function openSettings()  { document.getElementById('settings-modal').classList.add('open'); }
+function closeSettings() { document.getElementById('settings-modal').classList.remove('open'); }
+
+function handleLogoUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    const preview = document.getElementById('logo-preview');
+    preview.src = dataUrl;
+    preview.style.display = 'block';
+    document.getElementById('logo-upload-text').style.display = 'none';
+    BaaSData.company.logo = dataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveSettings() {
+  const name        = document.getElementById('input-company-name').value.trim();
+  const reportTitle = document.getElementById('input-report-title').value.trim();
+  const logo        = BaaSData.company.logo;
+
+  BaaSData.setCompany(name, logo, reportTitle);
+  BaaSApp.applyCompanyUI(name, logo);
+
+  localStorage.setItem('baas-settings', JSON.stringify({ name, logo, reportTitle }));
+
+  closeSettings();
+  showToast('Settings saved ✓');
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type}`;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============================================================
+// SHARED CHART HELPERS
+// ============================================================
+
+window.BaaSChart = {
+  // Get accent color based on theme
+  accent() {
+    return getComputedStyle(document.documentElement)
+      .getPropertyValue('--accent').trim();
+  },
+
+  gridColor() {
+    const theme = document.documentElement.getAttribute('data-theme');
+    return theme === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+  },
+
+  textColor() {
+    const theme = document.documentElement.getAttribute('data-theme');
+    return theme === 'dark' ? '#8b90b8' : '#5a607a';
+  },
+
+  defaultOptions(yLabel = '') {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: {
+            color: this.textColor(),
+            font: { family: 'Space Grotesk', size: 11, weight: '600' },
+            padding: 16,
+            usePointStyle: true,
+            pointStyleWidth: 8,
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(13,15,24,0.9)',
+          titleColor: '#f0f2ff',
+          bodyColor: '#8b90b8',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 8,
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: this.gridColor() },
+          ticks: { color: this.textColor(), font: { family: 'Space Grotesk', size: 11 } }
+        },
+        y: {
+          grid: { color: this.gridColor() },
+          ticks: { color: this.textColor(), font: { family: 'Space Grotesk', size: 11 } },
+          title: yLabel ? {
+            display: true, text: yLabel,
+            color: this.textColor(),
+            font: { family: 'Space Grotesk', size: 11 }
+          } : { display: false }
+        }
+      }
+    };
+  },
+
+  // Destroy existing chart on canvas before creating new
+  create(canvasId, config) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return null;
+    const existing = Chart.getChart(canvas);
+    if (existing) existing.destroy();
+    return new Chart(canvas, config);
+  },
+
+  // Green palette for multiple datasets
+  greens: [
+    '#00c46a', '#00e5a0', '#00a855', '#66f5b8',
+    '#007a3d', '#33d17a', '#b3f5d9', '#004d26'
+  ],
+};
+
+// ============================================================
+// EXCEL EXPORT HELPERS
+// ============================================================
+
+window.BaaSExport = {
+
+  // Create workbook with company header on each sheet
+  createWorkbook() {
+    return XLSX.utils.book_new();
+  },
+
+  // Add sheet with company header rows
+  addSheet(wb, sheetName, headerRows, dataRows) {
+    const company = BaaSData.company;
+    const allRows = [];
+
+    // Company header
+    allRows.push([company.name || 'Smart Green Thailand']);
+    allRows.push([company.reportTitle || 'BaaS Operations Report']);
+    allRows.push([`Period: ${company.period}`]);
+    allRows.push([`Generated: ${new Date().toLocaleDateString('en-GB')}`]);
+    allRows.push([]); // blank row
+
+    // Column headers
+    allRows.push(headerRows);
+
+    // Data
+    dataRows.forEach(r => allRows.push(r));
+
+    const ws = XLSX.utils.aoa_to_sheet(allRows);
+
+    // Basic column widths
+    ws['!cols'] = headerRows.map(() => ({ wch: 18 }));
+
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    return ws;
+  },
+
+  // Download workbook
+  download(wb, filename) {
+    XLSX.writeFile(wb, filename);
+    showToast(`📥 ${filename} downloaded`);
+  },
+};
+
+// ============================================================
+// BOOT
+// ============================================================
+
+// boot deferred
+
+// Close modal on overlay click
+document.getElementById('settings-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeSettings();
+});
+</script>
+
+<script>
+// screen-platform.js — Platform Owner (string concat only, zero template literals)
+BaaSApp.registerScreen('platform', {
+  render(scene, panel) {
+    panel.innerHTML = this.buildHTML(scene);
+    setTimeout(() => this.buildCharts(scene), 80);
+  },
+  buildHTML(scene) {
+    var d = BaaSData; var split = d.revenueSplit;
+    return '<div class="screen-header"><div>' +
+        '<div class="screen-title">' + T('platform.title') + '</div>' +
+        '<div class="screen-subtitle">' + T('platform.sub') + '</div>' +
+      '</div><div class="screen-header-actions">' +
+        '<button class="btn-export" onclick="BaaSReport.open(&quot;platform&quot;)">' + T('common.exportReport') + '</button>' +
+      '</div></div>' +
+      '<div class="screen-content fade-in">' +
+      this.sceneAlert(scene) +
+      '<div class="kpi-grid kpi-grid-4 mb-20">' +
+        '<div class="kpi-card"><span class="kpi-icon">🏭</span><div class="kpi-label">' + T('platform.activeStations') + '</div><div class="kpi-value green">' + d.network.totalStations + '</div><div class="kpi-sub">' + d.network.totalStations + ' ' + T('platform.onlineUptime') + '</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">🚛</span><div class="kpi-label">' + T('platform.activeTrucks') + '</div><div class="kpi-value">' + d.network.activeTrucksToday + '<span style="font-size:16px;color:var(--text-muted)">/' + d.network.totalTrucks + '</span></div><div class="kpi-sub">' + d.network.totalBatteries + ' ' + T('platform.batteriesNetwork') + '</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">🔄</span><div class="kpi-label">' + T('platform.swapsMonth') + '</div><div class="kpi-value">' + d.network.totalSwapsMonth.toLocaleString() + '</div><div class="kpi-trend up">↑ 7.5% ' + T('platform.vsLastMonth') + '</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">💰</span><div class="kpi-label">' + T('platform.platformRevenue') + '</div><div class="kpi-value green">฿' + split.platform.amount.toLocaleString() + '</div><div class="kpi-sub">' + T('common.thisMonth') + ' · ' + split.platform.pct + '% ' + T('platform.ofTotal') + '</div></div>' +
+      '</div>' +
+      '<div class="grid-2 mb-20">' +
+        '<div class="card"><div class="card-title">' + T('platform.monthlyRevenueTrend') + '</div><div class="chart-wrap"><canvas id="plt-revenue-chart"></canvas></div></div>' +
+        '<div class="card"><div class="card-title">' + T('platform.revenueSplit') + '</div><div class="chart-wrap"><canvas id="plt-split-chart"></canvas></div></div>' +
+      '</div>' +
+      '<div class="grid-2 mb-20">' +
+        '<div class="card"><div class="card-title">' + T('platform.revenueDistribution') + '</div>' + this.buildSplitHTML(split, scene) + '</div>' +
+        '<div class="card"><div class="card-title">' + T('platform.stationPerformance') + '</div>' + this.buildStationPerfHTML() + '</div>' +
+      '</div>' +
+      '<div class="card mb-20"><div class="card-title">' + T('platform.esgTitle') + '</div><div class="kpi-grid kpi-grid-4">' +
+        '<div class="kpi-card"><span class="kpi-icon">🌱</span><div class="kpi-label">' + T('platform.co2Month') + '</div><div class="kpi-value green">' + d.esg.co2SavedMonth + '<span style="font-size:14px"> t</span></div><div class="kpi-sub">' + T('platform.co2Compare') + '</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">♻️</span><div class="kpi-label">' + T('platform.renewableEnergy') + '</div><div class="kpi-value">' + d.esg.renewablePct + '<span style="font-size:14px">%</span></div><div class="kpi-sub">' + d.esg.kwhFromRenewable.toLocaleString() + ' kWh</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">🌳</span><div class="kpi-label">' + T('platform.treesEquiv') + '</div><div class="kpi-value">' + d.esg.treesEquivalent.toLocaleString() + '</div><div class="kpi-sub">' + T('platform.cumulativeTotal') + '</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">💎</span><div class="kpi-label">' + T('platform.carbonCredit') + '</div><div class="kpi-value amber">' + d.esg.carbonCreditEligible + '<span style="font-size:14px"> t</span></div><div class="kpi-sub">' + T('platform.carbonEligible') + '</div></div>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-title">' + T('platform.recentTx') + '</div>' +
+        '<table class="data-table"><thead><tr>' +
+          '<th>' + T('platform.colId') + '</th><th>' + T('platform.colDateTime') + '</th><th>' + T('platform.colTruck') + '</th>' +
+          '<th>' + T('platform.colStation') + '</th><th>' + T('platform.colKwh') + '</th><th>' + T('platform.colTotal') + '</th>' +
+          '<th>' + T('platform.colFee') + '</th><th>' + T('platform.colNetwork') + '</th>' +
+        '</tr></thead><tbody>' + this.buildTxRows() + '</tbody></table></div>' +
+      '</div>';
+  },
+  buildSplitHTML(split, scene) {
+    var rows = [
+      {color:'var(--accent)', name:T('platform.batteryOwners'), amount:split.battery.amount, pct:split.battery.pct},
+      {color:'var(--blue)',   name:T('platform.stationOwners'), amount:split.station.amount,  pct:split.station.pct},
+      {color:'var(--purple)', name:T('platform.platformFee'),   amount:split.platform.amount, pct:split.platform.pct},
+    ];
+    var html = '';
+    rows.forEach(function(r) {
+      html += '<div class="split-row"><div class="split-dot" style="background:' + r.color + '"></div>' +
+        '<div class="split-name">' + r.name + '</div><div class="split-amount">฿' + r.amount.toLocaleString() + '</div>' +
+        '<div class="split-pct">' + r.pct + '%</div></div>';
+    });
+    html += '<div class="split-row" style="border-top:2px solid var(--border);margin-top:8px;padding-top:12px">' +
+      '<div class="split-dot" style="background:var(--text-muted)"></div>' +
+      '<div class="split-name" style="font-weight:700;color:var(--text-primary)">' + T('platform.totalNetwork') + '</div>' +
+      '<div class="split-amount" style="font-size:18px">฿' + split.total.toLocaleString() + '</div><div class="split-pct">100%</div></div>';
+    if (scene === 6) html += '<div class="penalty-strip" style="margin-top:16px">⚠️ ' + T('platform.penaltyCollected') + ': ฿193 (' + T('platform.outOfNetwork') + ')</div>';
+    return html;
+  },
+  buildStationPerfHTML() {
+    var html = '';
+    BaaSData.stations.forEach(function(s) {
+      var util = Math.round(s.swapsToday/30*100);
+      html += '<div style="margin-bottom:16px">' +
+        '<div style="display:flex;justify-content:space-between;margin-bottom:6px">' +
+          '<span style="font-size:13px;font-weight:600;color:var(--text-primary)">' + s.name + '</span>' +
+          '<span class="badge badge-' + (s.uptimePercent>=99?'green':'amber') + '">' + s.uptimePercent + '% ' + T('common.uptime') + '</span>' +
+        '</div>' +
+        '<div class="progress-wrap"><div class="progress-label"><span>' + T('platform.utilization') + '</span><span>' + util + '%</span></div>' +
+          '<div class="progress-bar"><div class="progress-fill" style="width:' + util + '%"></div></div></div>' +
+        '<div style="font-size:11px;color:var(--text-muted)">' + s.swapsToday + ' ' + T('platform.swapsToday') + ' · ฿' + s.revenueToday.toLocaleString() + ' ' + T('common.revenue') + '</div>' +
+      '</div>';
+    });
+    return html;
+  },
+  buildTxRows() {
+    var html = '';
+    BaaSData.swaps.forEach(function(s) {
+      html += '<tr><td class="mono" style="color:var(--text-primary)">' + s.id + '</td><td>' + s.datetime + '</td>' +
+        '<td style="font-weight:600">' + s.plate + '</td><td>' + s.station + '</td>' +
+        '<td class="mono">' + s.netKwh.toFixed(2) + '</td>' +
+        '<td class="mono" style="font-weight:700;color:var(--text-primary)">฿' + s.cost + '</td>' +
+        '<td class="mono text-accent">฿' + s.platformFee + '</td>' +
+        '<td><span class="badge badge-' + (s.inNetwork?'green':'amber') + '">' + (s.inNetwork?T('common.inNetwork'):T('common.outNetwork')) + '</span></td></tr>';
+    });
+    return html;
+  },
+  sceneAlert(scene) {
+    var cls = {2:'amber',3:'green',4:'green',5:'green',6:'red'};
+    if (!cls[scene]) return '';
+    return '<div class="alert-banner ' + cls[scene] + '">' + T('alerts.platform.' + scene) + '</div>';
+  },
+  buildCharts(scene) {
+    var d=BaaSData; var mt=d.monthlyTrend;
+    BaaSChart.create('plt-revenue-chart', {
+      type:'bar',
+      data:{labels:mt.labels,datasets:[
+        {label:T('platform.stationOwners'),data:mt.stationRevenue,backgroundColor:BaaSChart.greens[2]+'cc',borderRadius:4,stack:'rev'},
+        {label:T('platform.batteryOwners'),data:mt.batteryRevenue,backgroundColor:BaaSChart.greens[0]+'cc',borderRadius:4,stack:'rev'},
+        {label:T('platform.platformFee'),  data:mt.platformRevenue,backgroundColor:BaaSChart.greens[1]+'cc',borderRadius:4,stack:'rev'},
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},usePointStyle:true,padding:16}},
+          tooltip:{backgroundColor:'rgba(13,15,24,0.9)',titleColor:'#f0f2ff',bodyColor:'#8b90b8',cornerRadius:8,padding:10,
+            callbacks:{label:function(ctx){return ' '+ctx.dataset.label+': ฿'+ctx.parsed.y.toLocaleString();}}}},
+        scales:{x:{stacked:true,grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11}}},
+          y:{stacked:true,grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},callback:function(v){return '฿'+(v/1000).toFixed(0)+'k';}}}}}
+    });
+    BaaSChart.create('plt-split-chart', {
+      type:'doughnut',
+      data:{labels:[T('platform.batteryOwners'),T('platform.stationOwners'),T('platform.platformFee')],
+        datasets:[{data:[d.revenueSplit.battery.amount,d.revenueSplit.station.amount,d.revenueSplit.platform.amount],
+          backgroundColor:[BaaSChart.greens[0],BaaSChart.greens[2],'#a78bfa'],borderWidth:0,hoverOffset:8}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+        plugins:{legend:{position:'bottom',labels:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},padding:14,usePointStyle:true}},
+          tooltip:{backgroundColor:'rgba(13,15,24,0.9)',callbacks:{label:function(ctx){
+            var keys=['battery','station','platform'];
+            return ' ฿'+ctx.parsed.toLocaleString()+' ('+d.revenueSplit[keys[ctx.dataIndex]].pct+'%)';
+          }}}}}
+    });
+  },
+  exportReport() {
+    var wb=BaaSExport.createWorkbook(); var d=BaaSData; var mt=d.monthlyTrend;
+    BaaSExport.addSheet(wb,'1. Network Overview',['Metric','Value','vs Last Month'],[
+      ['Total Stations',d.network.totalStations,'—'],['Total Trucks',d.network.totalTrucks,'+8%'],
+      ['Batteries',d.network.totalBatteries,'—'],['Active Today',d.network.activeTrucksToday,'—'],
+      ['Uptime %',d.network.systemUptime+'%','—'],['Swaps Month',d.network.totalSwapsMonth,'+7.5%'],
+      ['Network Revenue','฿'+d.revenueSplit.total.toLocaleString(),'+7.7%'],
+      ['Platform Fee','฿'+d.revenueSplit.platform.amount.toLocaleString(),'—'],
+      [],['Month'].concat(mt.labels),['Total Cost (฿)'].concat(mt.totalCost),
+      ['Platform (฿)'].concat(mt.platformRevenue),['Station (฿)'].concat(mt.stationRevenue),
+      ['Battery (฿)'].concat(mt.batteryRevenue),['Swaps'].concat(mt.swapCount),['kWh'].concat(mt.energyKwh),
+    ]);
+    BaaSExport.addSheet(wb,'2. Revenue Split',['Stakeholder','Amount (฿)','Share %','Swaps'],
+      [['Battery Owners',d.revenueSplit.battery.amount,d.revenueSplit.battery.pct+'%',d.network.totalSwapsMonth],
+       ['Station Owners',d.revenueSplit.station.amount,d.revenueSplit.station.pct+'%',d.network.totalSwapsMonth],
+       ['Platform Fee',d.revenueSplit.platform.amount,d.revenueSplit.platform.pct+'%',d.network.totalSwapsMonth],
+       ['TOTAL',d.revenueSplit.total,'100%',d.network.totalSwapsMonth]].concat(
+      [[]].concat(d.swaps.map(function(s){return [s.id,s.datetime,s.plate,s.station,s.netKwh.toFixed(2),s.cost,s.stationShare,s.battOwnerShare,s.platformFee,s.inNetwork?'Yes':'PENALTY'];})))
+    );
+    BaaSExport.addSheet(wb,'3. Station Performance',['Station','Type','Uptime %','Swaps/Month','Revenue/Month','Energy kWh'],
+      d.stations.map(function(s){return [s.name,s.type,s.uptimePercent+'%',s.swapsMonth,s.revenueMonth,s.energyMonthKwh];}));
+    BaaSExport.addSheet(wb,'4. ESG & Carbon',['Metric','Value','Unit'],[
+      ['CO2 Saved Month',d.esg.co2SavedMonth,'tonnes'],['CO2 Saved Total',d.esg.co2SavedTotal,'tonnes'],
+      ['Renewable kWh',d.esg.kwhFromRenewable,'kWh'],['Renewable %',d.esg.renewablePct,'%'],
+      ['Trees Equiv',d.esg.treesEquivalent,'trees'],['Carbon Credit',d.esg.carbonCreditEligible,'tonnes'],
+      [],['Month'].concat(mt.labels),['CO2 (t)'].concat(mt.carbonSaved),
+    ]);
+    BaaSExport.download(wb,'PlatformOwner_Report.xlsx');
+  },
+});
+
+</script>
+<script>
+// screen-fleet.js — Fleet Owner (string concat only, zero template literals)
+BaaSApp.registerScreen('fleet', {
+  mapInstance: null,
+  render(scene, panel) {
+    panel.innerHTML = this.buildHTML(scene);
+    setTimeout(() => { this.buildMap(scene); this.buildCharts(scene); }, 80);
+  },
+  buildHTML(scene) {
+    var d=BaaSData; var isPenalty=scene===6;
+    return '<div class="screen-header"><div>' +
+        '<div class="screen-title">' + T('fleet.title') + '</div>' +
+        '<div class="screen-subtitle">' + T('fleet.sub') + ' · ' + d.network.totalTrucks + ' Trucks · Chonburi Fleet</div>' +
+      '</div><div class="screen-header-actions">' +
+        '<button class="btn-export" onclick="BaaSReport.open(&quot;fleet&quot;)">' + T('common.exportReport') + '</button>' +
+      '</div></div>' +
+      '<div class="screen-content fade-in">' +
+      this.sceneAlert(scene) +
+      '<div class="kpi-grid kpi-grid-4 mb-20">' +
+        '<div class="kpi-card"><span class="kpi-icon">🚛</span><div class="kpi-label">' + T('fleet.activeTodayLabel') + '</div>' +
+          '<div class="kpi-value">' + d.network.activeTrucksToday + '<span style="font-size:16px;color:var(--text-muted)">/' + d.network.totalTrucks + '</span></div>' +
+          '<div class="kpi-sub">' + T('fleet.activeTodaySub') + '</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">🔄</span><div class="kpi-label">' + T('fleet.swapsMonth') + '</div>' +
+          '<div class="kpi-value">' + d.network.totalSwapsMonth + '</div>' +
+          '<div class="kpi-trend up">↑ 12% vs Sep</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">⚡</span><div class="kpi-label">' + T('fleet.energyMonth') + '</div>' +
+          '<div class="kpi-value">' + (d.network.totalSwapsMonth*185).toLocaleString() + '</div>' +
+          '<div class="kpi-sub">kWh</div></div>' +
+        '<div class="kpi-card' + (isPenalty?' penalty-highlight':'') + '"><span class="kpi-icon">' + (isPenalty?'⚠️':'💰') + '</span>' +
+          '<div class="kpi-label">' + T('fleet.costMonth') + '</div>' +
+          '<div class="kpi-value ' + (isPenalty?'amber':'') + '">฿' + (d.network.totalSwapsMonth*387).toLocaleString() + '</div>' +
+          '<div class="kpi-sub">' + (isPenalty ? T('fleet.includesPenalty') : T('fleet.avgPerSwap')) + '</div></div>' +
+      '</div>' +
+      '<div class="grid-2 mb-20">' +
+        '<div class="card"><div class="card-title">' + T('fleet.liveMap') + '</div><div id="fleet-map"></div></div>' +
+        '<div class="card"><div class="card-title">' + T('fleet.truckStatus') + '</div>' +
+          '<div style="max-height:300px;overflow-y:auto">' + this.buildTruckListHTML(scene) + '</div></div>' +
+      '</div>' +
+      '<div class="grid-2 mb-20">' +
+        '<div class="card"><div class="card-title">' + T('fleet.costTrend') + '</div><div class="chart-wrap"><canvas id="fleet-cost-chart"></canvas></div></div>' +
+        '<div class="card"><div class="card-title">' + T('fleet.dailySwaps') + '</div><div class="chart-wrap"><canvas id="fleet-swap-chart"></canvas></div></div>' +
+      '</div>' +
+      '<div class="grid-2 mb-20">' +
+        '<div class="kpi-card"><span class="kpi-icon">📍</span><div class="kpi-label">' + T('fleet.costPerKm') + '</div><div class="kpi-value">฿2.34</div><div class="kpi-trend up">↑ 5%</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">🔄</span><div class="kpi-label">' + T('fleet.costPerSwap') + '</div><div class="kpi-value">฿387</div><div class="kpi-sub">' + T('common.average') + '</div></div>' +
+        '<div class="kpi-card"><span class="kpi-icon">🛣️</span><div class="kpi-label">' + T('fleet.totalKm') + '</div><div class="kpi-value">80,350</div><div class="kpi-sub">' + T('fleet.combinedKm') + '</div></div>' +
+        '<div class="kpi-card' + (isPenalty?' penalty-highlight':'') + '"><span class="kpi-icon">' + (isPenalty?'⚠️':'✅') + '</span>' +
+          '<div class="kpi-label">' + T('fleet.penaltyLabel') + '</div>' +
+          '<div class="kpi-value ' + (isPenalty?'red':'green') + '">' + (isPenalty?'฿193':'฿0') + '</div>' +
+          '<div class="kpi-sub">' + (isPenalty ? T('fleet.penaltyDetail') : T('fleet.allInNetwork')) + '</div></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-title">' + T('fleet.swapHistory') + '</div>' +
+        '<table class="data-table"><thead><tr>' +
+          '<th>' + T('fleet.colDateTime') + '</th><th>' + T('common.truck') + '</th><th>' + T('fleet.colDriver') + '</th>' +
+          '<th>' + T('common.station') + '</th><th>' + T('fleet.colKwh') + '</th><th>' + T('fleet.colDuration') + '</th>' +
+          '<th>' + T('common.cost') + '</th><th>' + T('fleet.colStatus') + '</th>' +
+        '</tr></thead><tbody>' + this.buildSwapRows() + '</tbody></table></div>' +
+      '</div>';
+  },
+  buildTruckListHTML(scene) {
+    var html = '';
+    BaaSData.trucks.forEach(function(t) {
+      var isHighlight = t.id==='TRK-001' && scene>=2;
+      var sc = t.soc<30?'low':t.soc<60?'medium':'high';
+      var statusMap = {active:'green','at-station':'amber',idle:'blue'};
+      var statusLabel = t.status==='active'?T('common.active'):t.status==='at-station'?T('common.atStation'):T('common.idle');
+      html += '<div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;margin-bottom:6px;' +
+        'background:var(--' + (isHighlight?'accent-dim':'bg-hover') + ');border:1px solid var(--' + (isHighlight?'accent':'border') + ')">' +
+        '<span style="font-size:22px">🚛</span>' +
+        '<div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--text-primary)">' + t.plate + '</div>' +
+          '<div style="font-size:11px;color:var(--text-muted)">' + t.driver + ' · ' + t.route + '</div></div>' +
+        '<div class="bat-bar-wrap" style="width:100px"><div class="bat-bar"><div class="bat-fill ' + sc + '" style="width:' + t.soc + '%"></div></div><span class="bat-pct">' + t.soc + '%</span></div>' +
+        '<span class="badge badge-' + (statusMap[t.status]||'blue') + '">' + statusLabel + '</span></div>';
+    });
+    return html;
+  },
+  buildSwapRows() {
+    var html = '';
+    BaaSData.swaps.forEach(function(s) {
+      html += '<tr><td>' + s.datetime + '</td><td style="font-weight:700;color:var(--text-primary)">' + s.plate + '</td>' +
+        '<td>' + s.driver + '</td><td>' + s.station + '</td>' +
+        '<td class="mono">' + s.netKwh.toFixed(2) + '</td><td class="mono">' + s.durationMin + ' min</td>' +
+        '<td class="mono" style="font-weight:700;color:var(--' + (s.inNetwork?'text-primary':'amber') + ')">฿' + s.cost + (s.inNetwork?'':' ⚠️') + '</td>' +
+        '<td><span class="badge badge-' + (s.inNetwork?'green':'amber') + '">' + (s.inNetwork?T('common.paid'):T('common.penalty')) + '</span></td></tr>';
+    });
+    return html;
+  },
+  sceneAlert(scene) {
+    var cls={2:'red',3:'amber',4:'amber',5:'green',6:'red'};
+    if (!cls[scene]) return '';
+    return '<div class="alert-banner ' + cls[scene] + '">' + T('alerts.fleet.' + scene) + '</div>';
+  },
+  buildMap(scene) {
+    var mapEl=document.getElementById('fleet-map');
+    if (!mapEl || typeof L==='undefined') return;
+    if (this.mapInstance) { this.mapInstance.remove(); this.mapInstance=null; }
+    this.mapInstance=L.map('fleet-map',{center:[13.3611,100.9847],zoom:13,zoomControl:true});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:18}).addTo(this.mapInstance);
+    var stIcon=L.divIcon({html:'<div style="background:#00c46a;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:3px solid white;box-shadow:0 2px 8px rgba(0,196,106,0.5)">⚡</div>',className:'',iconSize:[32,32],iconAnchor:[16,16],popupAnchor:[0,-16]});
+    L.marker([13.3611,100.9847],{icon:stIcon}).addTo(this.mapInstance).bindPopup('<b>LCB Station</b><br>Batteries Ready: 8');
+    BaaSData.trucks.forEach(function(t) {
+      var color=t.soc<30?'#ff4d6a':t.status==='active'?'#00c46a':'#ffb300';
+      var icon=L.divIcon({html:'<div style="background:'+color+';width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.4);position:relative"><div style="position:absolute;top:-18px;white-space:nowrap;background:white;color:#0d0f18;font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px">'+t.soc+'%</div></div>',className:'',iconSize:[26,26],iconAnchor:[13,13],popupAnchor:[0,-13]});
+      L.marker([t.lat,t.lng],{icon:icon}).addTo(this.mapInstance).bindPopup('<b>'+t.plate+'</b><br>'+t.driver+'<br>'+t.route+'<br>Battery: '+t.soc+'%');
+    });
+  },
+  buildCharts(scene) {
+    var mt=BaaSData.monthlyTrend; var dt=BaaSData.dailyTrend;
+    BaaSChart.create('fleet-cost-chart',{type:'line',data:{labels:mt.labels,datasets:[
+      {label:'Total Cost (฿)',data:mt.totalCost,borderColor:BaaSChart.greens[0],backgroundColor:BaaSChart.greens[0]+'22',borderWidth:2.5,fill:true,tension:0.4,pointBackgroundColor:BaaSChart.greens[0],pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:5},
+      {label:'Cost/km x10k',data:mt.costPerKm.map(function(v){return v*10000;}),borderColor:BaaSChart.greens[2],backgroundColor:'transparent',borderWidth:2,borderDash:[5,4],tension:0.4,pointRadius:4,pointBackgroundColor:BaaSChart.greens[2],pointBorderColor:'#fff',pointBorderWidth:2}
+    ]},options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},usePointStyle:true}},
+        tooltip:{backgroundColor:'rgba(13,15,24,0.9)',callbacks:{label:function(ctx){return ctx.datasetIndex===0?' Total: ฿'+ctx.parsed.y.toLocaleString():' Cost/km: ฿'+(ctx.parsed.y/10000).toFixed(2);}}}},
+      scales:{x:{grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11}}},
+        y:{grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},callback:function(v){return '฿'+(v/1000).toFixed(0)+'k';}}}}}});
+    BaaSChart.create('fleet-swap-chart',{type:'bar',data:{labels:dt.labels,datasets:[{label:'Swaps',data:dt.swaps,
+      backgroundColor:dt.swaps.map(function(v,i){return v===0?'rgba(255,255,255,0.05)':i===dt.swaps.length-1?BaaSChart.greens[0]:BaaSChart.greens[2]+'bb';}),borderRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(13,15,24,0.9)'}},
+        scales:{x:{grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11}}},
+          y:{grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11}}}}}});
+  },
+  exportReport() {
+    var wb=BaaSExport.createWorkbook(); var d=BaaSData; var mt=d.monthlyTrend;
+    BaaSExport.addSheet(wb,'1. Executive Summary',['Metric','Value','vs Last Month'],[
+      ['Total Fleet',d.network.totalTrucks,'—'],['Active Today',d.network.activeTrucksToday,'—'],
+      ['Swaps Month',d.network.totalSwapsMonth,'+7.5%'],['Total Cost','฿'+(d.network.totalSwapsMonth*387).toLocaleString(),'+8%'],
+      ['Avg Cost/Swap','฿387','+5%'],['Avg Cost/km','฿2.34','+5%'],
+      ['Energy kWh',d.monthlyTrend.energyKwh[5].toLocaleString(),'+7.6%'],['Penalty','฿193','NEW'],
+      [],['Month'].concat(mt.labels),['Total Cost (฿)'].concat(mt.totalCost),
+      ['Cost/km (฿)'].concat(mt.costPerKm),['Swaps'].concat(mt.swapCount),['kWh'].concat(mt.energyKwh),
+    ]);
+    BaaSExport.addSheet(wb,'2. Swap History',['Swap ID','Date/Time','Truck','Driver','Station','kWh','Duration','Cost','In-Network'],
+      d.swaps.map(function(s){return [s.id,s.datetime,s.plate,s.driver,s.station,s.netKwh.toFixed(2),s.durationMin,s.cost,s.inNetwork?'Yes':'PENALTY ฿'+(s.penalty||0)];}));
+    BaaSExport.addSheet(wb,'3. Cost Analysis',['Truck','Plate','Driver','Route','SOC%','km Today','Cost Today','Status'],
+      d.trucks.map(function(t){return [t.id,t.plate,t.driver,t.route,t.soc+'%',t.kmToday,t.costToday,t.status];}));
+    BaaSExport.addSheet(wb,'4. Battery Performance',['Swap ID','Truck','SOC In','SOC Out','SOH In','SOH Out','Net kWh'],
+      d.swaps.map(function(s){return [s.id,s.plate,s.socIn,s.socOut,s.sohIn,s.sohOut,s.netKwh.toFixed(2)];}));
+    BaaSExport.download(wb,'FleetOwner_Report.xlsx');
+  },
+});
+
+</script>
+<script>
+// ============================================================
+// screen-all.js — Station, Battery, Forklift, Driver
+// ZERO nested template literals — all inner HTML uses string concat
+// ============================================================
+
+// ============================================================
+// STATION OWNER
+// ============================================================
+BaaSApp.registerScreen('station', {
+  render(scene, panel) {
+    panel.innerHTML = this.buildHTML(scene);
+    setTimeout(() => this.buildCharts(scene), 80);
+  },
+  buildHTML(scene) {
+    var st = BaaSData.stations[0];
+    var revenueToday = st.revenueToday + (scene >= 5 ? 150 : 0);
+    var swapsToday   = st.swapsToday   + (scene >= 5 ? 1   : 0);
+    return '<div class="screen-header"><div>' +
+        '<div class="screen-title">' + T('station.title') + '</div>' +
+        '<div class="screen-subtitle">' + T('station.sub') + '</div>' +
+      '</div><div class="screen-header-actions">' +
+        '<button class="btn-export" onclick="BaaSReport.open(&quot;station&quot;)">' + T('common.exportReport') + '</button>' +
+      '</div></div>' +
+      '<div class="screen-content fade-in">' +
+        this.sceneAlert(scene) +
+        '<div class="kpi-grid kpi-grid-4 mb-20">' +
+          '<div class="kpi-card"><span class="kpi-icon">🔋</span><div class="kpi-label">Batteries Ready</div><div class="kpi-value green">' + st.batteriesReady + '</div><div class="kpi-sub">' + st.batteriesCharging + ' charging · ' + st.batteriesInUse + ' in use</div></div>' +
+          '<div class="kpi-card"><span class="kpi-icon">🔄</span><div class="kpi-label">Swaps Today</div><div class="kpi-value">' + swapsToday + '</div><div class="kpi-sub">Month: ' + st.swapsMonth + '</div></div>' +
+          '<div class="kpi-card"><span class="kpi-icon">⚡</span><div class="kpi-label">Chargers Active</div><div class="kpi-value">' + st.chargersActive + '<span style="font-size:16px;color:var(--text-muted)">/' + st.chargers + '</span></div><div class="kpi-sub">Utilization ' + Math.round(st.chargersActive/st.chargers*100) + '%</div></div>' +
+          '<div class="kpi-card"><span class="kpi-icon">💰</span><div class="kpi-label">Revenue Today</div><div class="kpi-value green">฿' + revenueToday.toLocaleString() + '</div><div class="kpi-sub">Month: ฿' + st.revenueMonth.toLocaleString() + '</div></div>' +
+        '</div>' +
+        '<div class="grid-2 mb-20">' +
+          '<div class="card"><div class="card-title">🚦 Queue & Bay Status</div>' + this.buildQueueHTML(scene) + '</div>' +
+          '<div class="card"><div class="card-title">🔋 Battery Inventory</div>' + this.buildBatteryListHTML() + '</div>' +
+        '</div>' +
+        '<div class="grid-2 mb-20">' +
+          '<div class="card"><div class="card-title">📈 Daily Revenue</div><div class="chart-wrap"><canvas id="st-revenue-chart"></canvas></div></div>' +
+          '<div class="card"><div class="card-title">⚡ Charger Utilization</div><div class="chart-wrap"><canvas id="st-charger-chart"></canvas></div></div>' +
+        '</div>' +
+        '<div class="card mb-20"><div class="card-title">⚡ Energy Consumption</div>' +
+          '<div class="kpi-grid kpi-grid-3">' +
+            '<div class="kpi-card"><div class="kpi-label">Today</div><div class="kpi-value">' + st.energyTodayKwh.toLocaleString() + '</div><div class="kpi-sub">kWh</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">This Month</div><div class="kpi-value">' + st.energyMonthKwh.toLocaleString() + '</div><div class="kpi-sub">kWh</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">Peak Hour</div><div class="kpi-value amber" style="font-size:18px">' + st.peakHour + '</div><div class="kpi-sub">Highest demand</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  },
+  buildQueueHTML(scene) {
+    if (scene === 1) return '<div style="text-align:center;padding:30px;color:var(--text-muted)">✅ No trucks in queue</div>';
+    var swapping = scene === 4;
+    var done     = scene >= 5;
+    var color    = done ? 'accent' : swapping ? 'amber' : 'border';
+    var bg       = done ? 'accent-dim' : swapping ? 'amber-dim' : 'bg-hover';
+    var badge    = done ? '<span class="badge badge-green">✅ Done</span>' : swapping ? '<span class="badge badge-amber">🔄 Swapping</span>' : '<span class="badge badge-blue">⏳ Queued</span>';
+    var extra    = swapping ? '<div style="margin-top:10px;font-size:12px;color:var(--amber)">⏱ Timer: <span class="mono" id="swap-timer-st">04:12</span></div>' : done ? '<div style="margin-top:8px;font-size:12px;color:var(--accent)">BAT-001 installed · SOC 95% · Revenue: +฿150</div>' : '';
+    return '<div style="margin-bottom:12px">' +
+        '<div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px">BAY 1</div>' +
+        '<div style="padding:12px;border-radius:10px;border:2px solid var(--' + color + ');background:var(--' + bg + ')">' +
+          '<div style="display:flex;align-items:center;gap:10px">' +
+            '<span style="font-size:22px">🚛</span>' +
+            '<div style="flex:1"><div style="font-weight:700;color:var(--text-primary)">กง-5678 · TRK-001</div><div style="font-size:12px;color:var(--text-muted)">Driver: Somchai P.</div></div>' +
+            badge + '</div>' + extra + '</div></div>' +
+      '<div><div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px">BAY 2</div>' +
+        '<div style="padding:12px;border-radius:10px;background:var(--bg-hover);border:1px solid var(--border);text-align:center;color:var(--text-muted);font-size:13px">Available</div></div>';
+  },
+  buildBatteryListHTML() {
+    var html = '';
+    BaaSData.batteries.filter(function(b) { return b.location === 'ST-001'; }).forEach(function(b) {
+      var sc = b.soc < 30 ? 'low' : b.soc < 60 ? 'medium' : 'high';
+      var bc = b.status === T('common.ready') ? 'badge-green' : b.status === T('common.charging') ? 'badge-amber' : 'badge-blue';
+      html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px;border-radius:8px;background:var(--bg-hover)">' +
+        '<span style="font-size:13px;font-weight:700;color:var(--text-primary);min-width:64px">' + b.id + '</span>' +
+        '<div class="bat-bar-wrap" style="flex:1"><div class="bat-bar"><div class="bat-fill ' + sc + '" style="width:' + b.soc + '%"></div></div><span class="bat-pct">' + b.soc + '%</span></div>' +
+        '<span class="badge ' + bc + '">' + b.status + '</span>' +
+        '<span style="font-size:10px;color:var(--text-muted)">' + (b.rack||'') + '</span></div>';
+    });
+    return html;
+  },
+  sceneAlert(scene) {
+    var cls = {2:'amber',3:'green',4:'amber',5:'green',6:'amber'};
+    if (!cls[scene]) return '';
+    return '<div class="alert-banner ' + cls[scene] + '">' + T('alerts.station.' + scene) + '</div>';
+  },
+  buildCharts(scene) {
+    var dt = BaaSData.dailyTrend;
+    if (scene === 4) {
+      var ss = 252;
+      var t = setInterval(function() {
+        var el = document.getElementById('swap-timer-st');
+        if (!el) { clearInterval(t); return; }
+        ss++;
+        el.textContent = String(Math.floor(ss/60)).padStart(2,'0') + ':' + String(ss%60).padStart(2,'0');
+      }, 1000);
+    }
+    BaaSChart.create('st-revenue-chart', {
+      type: 'bar',
+      data: { labels: dt.labels, datasets: [{ label: 'Revenue (฿)', data: dt.revenue,
+        backgroundColor: dt.revenue.map(function(v) { return v===0?'rgba(255,255,255,0.05)':BaaSChart.greens[0]+'cc'; }), borderRadius:4 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:BaaSChart.defaultOptions().plugins.tooltip },
+        scales:{ x:{grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11}}},
+          y:{grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},callback:function(v){return '฿'+(v/1000).toFixed(0)+'k';}}} } }
+    });
+    BaaSChart.create('st-charger-chart', {
+      type: 'bar',
+      data: { labels: ['CHG-1','CHG-2','CHG-3','CHG-4','CHG-5','CHG-6'],
+        datasets: [{ label:'Utilization %', data:[88,92,75,83,67,45], backgroundColor:BaaSChart.greens, borderRadius:6 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:BaaSChart.defaultOptions().plugins.tooltip },
+        scales:{ x:{grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11}}},
+          y:{max:100,grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},callback:function(v){return v+'%';}}} } }
+    });
+  },
+  exportReport() {
+    var wb = BaaSExport.createWorkbook(); var d = BaaSData; var st = d.stations[0];
+    BaaSExport.addSheet(wb,'1. Revenue Summary',['Metric','Value'],[['Station',st.name],['Type',st.type],[T('station.revenueToday'),'฿'+st.revenueToday.toLocaleString()],['Revenue Month','฿'+st.revenueMonth.toLocaleString()],[T('station.swapsToday'),st.swapsToday],['Swaps Month',st.swapsMonth],['Uptime %',st.uptimePercent+'%'],[]].concat([['Date'].concat(d.dailyTrend.labels),['Revenue (฿)'].concat(d.dailyTrend.revenue),['Swaps'].concat(d.dailyTrend.swaps)]));
+    BaaSExport.addSheet(wb,'2. Swap Operations',['Swap ID','Date/Time','Truck','Driver',T('driver.netKwh'),'Duration','Station Rev (฿)'],d.swaps.filter(function(s){return s.station==='ST-001';}).map(function(s){return[s.id,s.datetime,s.plate,s.driver,s.netKwh.toFixed(2),s.durationMin,s.stationShare];}));
+    BaaSExport.addSheet(wb,'3. Energy & Charger',['Charger','Util %','Sessions','Energy kWh'],[['CHG-1',88,4,744],['CHG-2',92,4,777],['CHG-3',75,3,633],['CHG-4',83,4,701],['CHG-5',67,3,566],['CHG-6',45,2,380]]);
+    BaaSExport.addSheet(wb,'4. Battery Inventory',['Battery','SOC%','SOH%','Cycles','Status','Rack','Owner'],d.batteries.map(function(b){return[b.id,b.soc+'%',b.soh+'%',b.cycles,b.status,b.rack||'On truck',b.owner];}));
+    BaaSExport.download(wb,'StationOwner_LCB_Report.xlsx');
+  },
+});
+
+// ============================================================
+// BATTERY ASSET OWNER
+// ============================================================
+BaaSApp.registerScreen('battery', {
+  render(scene, panel) {
+    panel.innerHTML = this.buildHTML(scene);
+    setTimeout(() => this.buildCharts(scene), 80);
+  },
+  buildHTML(scene) {
+    var d = BaaSData; var bats = d.batteries;
+    var totalRev = d.batteryOwners.reduce(function(s,o){return s+o.revenueMonth;},0);
+    var avgSOH   = Math.round(bats.reduce(function(s,b){return s+b.soh;},0)/bats.length);
+    var avgCyc   = Math.round(bats.reduce(function(s,b){return s+b.cycles;},0)/bats.length);
+    return '<div class="screen-header"><div>' +
+        '<div class="screen-title">' + T('battery.title') + '</div>' +
+        '<div class="screen-subtitle">' + d.batteryOwners.length + ' Investors · ' + bats.length + ' Batteries</div>' +
+      '</div><div class="screen-header-actions">' +
+        '<button class="btn-export" onclick="BaaSReport.open(&quot;battery&quot;)">' + T('common.exportReport') + '</button>' +
+      '</div></div>' +
+      '<div class="screen-content fade-in">' +
+        this.sceneAlert(scene) +
+        '<div class="kpi-grid kpi-grid-4 mb-20">' +
+          '<div class="kpi-card"><span class="kpi-icon">🔋</span><div class="kpi-label">Total Batteries</div><div class="kpi-value">' + bats.length + '</div><div class="kpi-sub">' + bats.filter(function(b){return b.status===T('common.ready');}).length + ' ready · ' + bats.filter(function(b){return b.status===T('common.charging');}).length + ' charging</div></div>' +
+          '<div class="kpi-card"><span class="kpi-icon">💰</span><div class="kpi-label">Revenue This Month</div><div class="kpi-value green">฿' + totalRev.toLocaleString() + '</div><div class="kpi-sub">Avg ฿' + Math.round(totalRev/bats.length).toLocaleString() + '/battery</div></div>' +
+          '<div class="kpi-card"><span class="kpi-icon">❤️</span><div class="kpi-label">Avg SOH</div><div class="kpi-value">' + avgSOH + '<span style="font-size:16px">%</span></div><div class="kpi-sub">Fleet health average</div></div>' +
+          '<div class="kpi-card"><span class="kpi-icon">🔁</span><div class="kpi-label">Avg Cycles</div><div class="kpi-value">' + avgCyc + '</div><div class="kpi-sub">Useful life ~3,000</div></div>' +
+        '</div>' +
+        '<div class="grid-2 mb-20">' +
+          '<div class="card"><div class="card-title">❤️ Battery Health Monitor</div><table class="data-table"><thead><tr><th>' + T('battery.colBattery') + '</th><th>' + T('battery.colSOC') + '</th><th>' + T('battery.colSOH') + '</th><th>' + T('battery.colCycles') + '</th><th>' + T('battery.colStatus') + '</th><th>' + T('battery.colLocation') + '</th></tr></thead><tbody>' + this.buildHealthRows() + '</tbody></table></div>' +
+          '<div class="card"><div class="card-title">💰 Revenue by Owner</div>' + this.buildOwnerCards() + '</div>' +
+        '</div>' +
+        '<div class="grid-2 mb-20">' +
+          '<div class="card"><div class="card-title">📉 SOH Degradation Forecast</div><div class="chart-wrap"><canvas id="bat-soh-chart"></canvas></div></div>' +
+          '<div class="card"><div class="card-title">💰 Monthly Revenue Trend</div><div class="chart-wrap"><canvas id="bat-rev-chart"></canvas></div></div>' +
+        '</div>' +
+        '<div class="card"><div class="card-title">⚠️ Risk & Alert Monitor</div><div class="kpi-grid kpi-grid-3">' + this.buildRiskCards() + '</div></div>' +
+      '</div>';
+  },
+  buildHealthRows() {
+    var html = '';
+    BaaSData.batteries.forEach(function(b) {
+      var sc = b.soc<30?'low':b.soc<60?'medium':'high';
+      var sh = b.soh>=90?'badge-green':b.soh>=80?'badge-amber':'badge-red';
+      var st = b.status===T('common.ready')?'badge-green':b.status===T('common.charging')?'badge-amber':'badge-blue';
+      html += '<tr><td style="font-weight:700;color:var(--text-primary)">' + b.id + '</td>' +
+        '<td><div class="bat-bar-wrap" style="width:80px"><div class="bat-bar"><div class="bat-fill ' + sc + '" style="width:' + b.soc + '%"></div></div><span class="bat-pct">' + b.soc + '%</span></div></td>' +
+        '<td><span class="badge ' + sh + '">' + b.soh + '%</span></td>' +
+        '<td class="mono">' + b.cycles + '</td>' +
+        '<td><span class="badge ' + st + '">' + b.status + '</span></td>' +
+        '<td style="font-size:11px;color:var(--text-muted)">' + (b.rack||b.location) + '</td></tr>';
+    });
+    return html;
+  },
+  buildOwnerCards() {
+    var html = '';
+    BaaSData.batteryOwners.forEach(function(o) {
+      html += '<div style="padding:14px;border-radius:10px;background:var(--bg-hover);margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+          '<span style="font-weight:700;font-size:14px">' + o.name + '</span><span class="badge badge-green">' + o.batteries + ' batteries</span></div>' +
+        '<div style="display:flex;justify-content:space-between">' +
+          '<div><div style="font-size:11px;color:var(--text-muted)">This Month</div><div style="font-size:20px;font-weight:700;color:var(--accent)">฿' + o.revenueMonth.toLocaleString() + '</div></div>' +
+          '<div style="text-align:right"><div style="font-size:11px;color:var(--text-muted)">Total Revenue</div><div style="font-size:16px;font-weight:700;color:var(--text-primary)">฿' + o.revenueTotal.toLocaleString() + '</div></div>' +
+        '</div></div>';
+    });
+    return html;
+  },
+  buildRiskCards() {
+    var bats = BaaSData.batteries;
+    return '<div class="kpi-card"><span class="kpi-icon">🟡</span><div class="kpi-label">SOH Warning &lt;85%</div><div class="kpi-value amber">' + bats.filter(function(b){return b.soh<85;}).length + '</div><div class="kpi-sub">Need attention</div></div>' +
+      '<div class="kpi-card"><span class="kpi-icon">🔴</span><div class="kpi-label">High Cycles &gt;450</div><div class="kpi-value red">' + bats.filter(function(b){return b.cycles>450;}).length + '</div><div class="kpi-sub">Plan replacement</div></div>' +
+      '<div class="kpi-card"><span class="kpi-icon">✅</span><div class="kpi-label">Healthy Batteries</div><div class="kpi-value green">' + bats.filter(function(b){return b.soh>=85&&b.cycles<=450;}).length + '</div><div class="kpi-sub">SOH≥85% · Cycles≤450</div></div>';
+  },
+  sceneAlert(scene) {
+    if (scene < 4) return '';
+    return '<div class="alert-banner green">' + T('alerts.battery.' + scene) + '</div>';
+  },
+  buildCharts(scene) {
+    var labels = ['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11','M12'];
+    BaaSChart.create('bat-soh-chart', {
+      type:'line',
+      data:{ labels:labels, datasets:BaaSData.batteries.slice(0,4).map(function(b,i){return{label:b.id,data:labels.map(function(_,m){return Math.max(70,b.soh-(m*0.8)-(b.cycles/300*m*0.3)).toFixed(1);}),borderColor:BaaSChart.greens[i],backgroundColor:'transparent',borderWidth:2,tension:0.4,pointRadius:3,pointBackgroundColor:BaaSChart.greens[i]};}) },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},usePointStyle:true}},tooltip:BaaSChart.defaultOptions().plugins.tooltip},
+        scales:{x:{grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11}}},y:{min:60,max:100,grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},callback:function(v){return v+'%';}}}}}
+    });
+    BaaSChart.create('bat-rev-chart', {
+      type:'bar',
+      data:{ labels:BaaSData.monthlyTrend.labels, datasets:BaaSData.batteryOwners.map(function(o,i){return{label:o.name.split(' ').slice(0,2).join(' '),data:BaaSData.monthlyTrend.labels.map(function(_,m){return Math.round(o.revenueMonth*(0.85+m*0.03));}),backgroundColor:BaaSChart.greens[i*2]+'cc',borderRadius:4,stack:'rev'};}) },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},usePointStyle:true}},tooltip:BaaSChart.defaultOptions().plugins.tooltip},
+        scales:{x:{stacked:true,grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11}}},y:{stacked:true,grid:{color:BaaSChart.gridColor()},ticks:{color:BaaSChart.textColor(),font:{family:'Space Grotesk',size:11},callback:function(v){return '฿'+(v/1000).toFixed(0)+'k';}}}}}
+    });
+  },
+  exportReport() {
+    var wb=BaaSExport.createWorkbook(); var d=BaaSData;
+    BaaSExport.addSheet(wb,'1. Portfolio Summary',['Owner','Batteries','Revenue Month','Revenue Total','Avg/Battery'],d.batteryOwners.map(function(o){return[o.name,o.batteries,o.revenueMonth,o.revenueTotal,Math.round(o.revenueMonth/o.batteries)];}));
+    BaaSExport.addSheet(wb,'2. Battery Health',['Battery','Owner','SOC%','SOH%','Cycles','Status','Location','Risk'],d.batteries.map(function(b){return[b.id,b.owner,b.soc+'%',b.soh+'%',b.cycles,b.status,b.rack||b.location,b.soh<85?'HIGH':b.cycles>450?'MEDIUM':'LOW'];}));
+    BaaSExport.addSheet(wb,'3. Revenue Detail',['Swap ID','Date/Time','Batt Out','Batt In',T('driver.netKwh'),'Batt Rev (฿)'],d.swaps.map(function(s){return[s.id,s.datetime,s.battOut,s.battIn,s.netKwh.toFixed(2),s.battOwnerShare];}));
+    BaaSExport.addSheet(wb,'4. Risk Alert',['Battery','SOH%','Cycles','Risk','Action'],d.batteries.map(function(b){return[b.id,b.soh+'%',b.cycles,b.soh<85?'HIGH':b.cycles>450?'MEDIUM':'LOW',b.soh<85?'Inspect':b.cycles>450?T('battery.planReplacement'):'None'];}));
+    BaaSExport.download(wb,'BatteryOwner_Report.xlsx');
+  },
+});
+
+// ============================================================
+// FORKLIFT OPERATOR
+// ============================================================
+BaaSApp.registerScreen('forklift', {
+  timerInterval: null,
+  timerSecs: 0,
+  render(scene, panel) {
+    if (this.timerInterval) { clearInterval(this.timerInterval); this.timerInterval = null; }
+    panel.innerHTML = this.buildHTML(scene);
+    if (scene === 4) this.startTimer();
+  },
+  buildHTML(scene) {
+    var body = '';
+    if (scene <= 2) body = this.standbyHTML();
+    else if (scene === 3) body = this.prepHTML();
+    else if (scene === 4) body = this.swapHTML();
+    else body = this.doneHTML();
+    return '<div class="screen-header"><div><div class="screen-title">🚜 Forklift Operator — Bay 1</div><div class="screen-subtitle">LCB Station · Operator: Sombat K.</div></div></div>' +
+      '<div class="screen-content fade-in" style="max-width:600px;margin:0 auto">' + body + '</div>';
+  },
+  standbyHTML() {
+    var list = '';
+    BaaSData.batteries.filter(function(b){return b.location==='ST-001';}).forEach(function(b){
+      var sc=b.soc<30?'low':b.soc<60?'medium':'high';
+      list+='<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);margin-bottom:8px">' +
+        '<span style="font-size:20px">🔋</span><span style="font-weight:700;color:var(--text-primary)">' + b.id + '</span>' +
+        '<div class="bat-bar-wrap" style="flex:1"><div class="bat-bar"><div class="bat-fill ' + sc + '" style="width:' + b.soc + '%"></div></div><span class="bat-pct">' + b.soc + '%</span></div>' +
+        '<span style="font-size:11px;color:var(--text-muted)">' + (b.rack||'') + '</span></div>';
+    });
+    return '<div style="text-align:center;padding:60px 20px"><div style="font-size:64px;margin-bottom:20px">🚜</div>' +
+      '<div style="font-size:22px;font-weight:700;color:var(--text-secondary);margin-bottom:8px">STANDBY</div>' +
+      '<div style="font-size:14px;color:var(--text-muted)">Waiting for swap assignment</div>' +
+      '<div style="margin-top:30px">' + list + '</div></div>';
+  },
+  prepHTML() {
+    var items = ['Bay 1 clear of obstacles','BAT-001 retrieved from Rack A-1','Forklift charged & ready','Communication confirmed'];
+    var checklist = '';
+    items.forEach(function(item){checklist+='<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)"><span style="color:var(--accent);font-size:16px">✅</span><span style="font-size:14px">' + item + '</span></div>';});
+    return '<div class="alert-banner amber" style="font-size:16px;margin-bottom:20px">🚨 INCOMING TRUCK — PREPARE BAY 1</div>' +
+      '<div class="card mb-20"><div class="card-title">📋 Assignment</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+        '<div style="padding:12px;background:var(--bg-hover);border-radius:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">INCOMING TRUCK</div><div style="font-size:18px;font-weight:700">กง-5678</div><div style="font-size:12px;color:var(--text-secondary)">Driver: Somchai P.</div></div>' +
+        '<div style="padding:12px;background:var(--bg-hover);border-radius:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">BATTERY TO REMOVE</div><div style="font-size:18px;font-weight:700;color:var(--red)">BAT-008</div><div style="font-size:12px;color:var(--text-secondary)">SOC: 25% · Return to C-2</div></div>' +
+        '<div style="padding:12px;background:var(--accent-dim);border:1px solid var(--border-accent);border-radius:8px"><div style="font-size:11px;color:var(--accent);margin-bottom:4px">BATTERY TO INSTALL</div><div style="font-size:18px;font-weight:700;color:var(--accent)">BAT-001</div><div style="font-size:12px;color:var(--text-secondary)">SOC: 95% · Rack A-1</div></div>' +
+        '<div style="padding:12px;background:var(--bg-hover);border-radius:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">ETA</div><div style="font-size:24px;font-weight:700;color:var(--amber)">08:00</div><div style="font-size:12px;color:var(--text-secondary)">Minutes</div></div>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-title">✅ Pre-Swap Checklist</div>' + checklist + '</div>';
+  },
+  swapHTML() {
+    var stepCSS = '<style>.fk-step{display:flex;align-items:center;gap:14px;padding:14px;border-radius:10px;margin-bottom:8px;background:var(--bg-hover);border:1px solid var(--border);transition:all 0.5s}' +
+      '.fk-done{background:var(--accent-dim)!important;border-color:var(--accent)!important}' +
+      '.fk-active{background:var(--amber-dim)!important;border-color:var(--amber)!important}' +
+      '.fk-num{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;background:var(--bg-card);color:var(--text-muted);transition:all 0.5s}' +
+      '.fk-done .fk-num{background:var(--accent);color:white}.fk-active .fk-num{background:var(--amber);color:white}' +
+      '.fk-label{flex:1;font-size:14px;font-weight:400;color:var(--text-muted);transition:all 0.5s}' +
+      '.fk-done .fk-label,.fk-active .fk-label{font-weight:600;color:var(--text-primary)}' +
+      '.fk-state{font-size:12px;font-weight:600;color:var(--text-muted);min-width:40px;text-align:right}' +
+      '.fk-done .fk-state{color:var(--accent)}.fk-active .fk-state{color:var(--amber)}</style>';
+    var steps = '';
+    BaaSData.forkliftSteps.forEach(function(s) {
+      var cls = s.status==='done'?'fk-done':s.status==='active'?'fk-active':'';
+      var num = s.status==='done'?'✓':s.step;
+      var st  = s.status==='done'?T('common.done'):s.status==='active'?'&#9658; NOW':'&mdash;';
+      steps += '<div class="fk-step ' + cls + '"><div class="fk-num">' + num + '</div><div class="fk-label">' + s.label + '</div><span class="fk-state">' + st + '</span></div>';
+    });
+    return '<div style="background:var(--amber-dim);border:2px solid var(--amber);border-radius:12px;padding:16px;text-align:center;margin-bottom:20px">' +
+        '<div style="font-size:13px;font-weight:700;color:var(--amber);margin-bottom:4px">SWAP IN PROGRESS</div>' +
+        '<div style="font-size:48px;font-weight:700;color:var(--text-primary);font-family:monospace" id="forklift-timer">00:00</div>' +
+        '<div style="font-size:12px;color:var(--text-muted)">Elapsed time</div></div>' +
+      '<div class="card">' + stepCSS + '<div class="card-title">📋 Step-by-Step Instructions</div>' + steps +
+        '<div id="fk-all-done" style="display:none;text-align:center;padding:16px;background:var(--accent-dim);border:1px solid var(--accent);border-radius:10px;margin-top:8px;color:var(--accent);font-weight:700;font-size:15px">' +
+          '✅ All steps complete — Swap verified by system!</div>' +
+      '</div>';
+  },
+  doneHTML() {
+    return '<div style="text-align:center;padding:40px 20px"><div style="font-size:64px;margin-bottom:16px">✅</div>' +
+      '<div style="font-size:24px;font-weight:700;color:var(--accent);margin-bottom:8px">SWAP COMPLETE</div>' +
+      '<div style="font-size:14px;color:var(--text-secondary);margin-bottom:30px">BAT-001 installed on กง-5678 · Duration: 4:12</div>' +
+      '<div class="card" style="text-align:left"><div class="card-title">📦 Next Task</div>' +
+        '<div style="padding:14px;background:var(--accent-dim);border:1px solid var(--border-accent);border-radius:10px">' +
+          '<div style="font-weight:700;color:var(--text-primary);margin-bottom:4px">Return BAT-008 to Rack C-2</div>' +
+          '<div style="font-size:13px;color:var(--text-secondary)">SOC: 25% — Queue for charging · Est. 4.5 hrs</div>' +
+        '</div></div></div>';
+  },
+  startTimer() {
+    this.timerSecs = 0;
+    var self = this;
+    var stepTimes = [null, -1, 0, 15, 30, 45, 60];
+    this.timerInterval = setInterval(function() {
+      self.timerSecs++;
+      var el = document.getElementById('forklift-timer');
+      if (!el) { clearInterval(self.timerInterval); return; }
+      el.textContent = String(Math.floor(self.timerSecs/60)).padStart(2,'0') + ':' + String(self.timerSecs%60).padStart(2,'0');
+      document.querySelectorAll('.fk-step').forEach(function(stepEl, idx) {
+        var sn = idx+1; if (sn===1) return;
+        var doneSec = stepTimes[sn]!==undefined?stepTimes[sn]:999;
+        var prevSec = stepTimes[sn-1]!==undefined?stepTimes[sn-1]:-99;
+        var numEl=stepEl.querySelector('.fk-num'); var stEl=stepEl.querySelector('.fk-state');
+        if (self.timerSecs > doneSec) {
+          stepEl.className='fk-step fk-done'; if(numEl)numEl.textContent='✓'; if(stEl)stEl.textContent=T('common.done');
+        } else if (self.timerSecs > prevSec) {
+          stepEl.className='fk-step fk-active'; if(numEl)numEl.textContent=sn; if(stEl)stEl.textContent=T('common.now');
+        }
+      });
+      if (self.timerSecs>=75) { clearInterval(self.timerInterval); var d=document.getElementById('fk-all-done'); if(d)d.style.display='block'; }
+    }, 1000);
+  },
+});
+
+// ============================================================
+// DRIVER (Mobile App)
+// ============================================================
+BaaSApp.registerScreen('driver', {
+  render(scene, panel) {
+    panel.innerHTML = '<div class="screen-header"><div><div class="screen-title">📱 Driver — Mobile App</div><div class="screen-subtitle">Somchai P. · TRK-001 · กง-5678</div></div></div>' +
+      '<div class="screen-content fade-in" style="display:flex;justify-content:center;padding-top:12px">' +
+        '<div class="device-frame-phone"><div class="device-notch"></div>' +
+          '<div style="padding:16px;height:calc(100% - 24px);overflow-y:auto;background:var(--bg-base)">' +
+            this.sceneContent(scene) +
+          '</div></div></div>';
+  },
+  sceneContent(scene) {
+    var st = BaaSData.stations[0];
+    if (scene===1) return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><div style="font-size:14px;font-weight:700">Good morning, Somchai 👋</div><span class="badge badge-green">On Duty</span></div>' +
+      '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">BATTERY LEVEL</div><div style="font-size:40px;font-weight:700;color:var(--accent)">85%</div><div class="bat-bar" style="height:10px;margin:8px 0"><div class="bat-fill high" style="width:85%"></div></div><div style="font-size:12px;color:var(--text-secondary)">Est. range: ~320 km</div></div>' +
+      '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">TODAY\'S ROUTE</div><div style="font-weight:700">Chonburi to Bangkok</div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px">Dept. 07:30 · Est. 280 km</div></div>' +
+      '<div class="badge badge-green" style="display:block;text-align:center;padding:10px;border-radius:10px;font-size:13px">🟢 All systems normal</div>';
+    if (scene===2) return '<div style="background:var(--red-dim);border:2px solid var(--red);border-radius:14px;padding:16px;margin-bottom:14px;text-align:center"><div style="font-size:28px;margin-bottom:6px">🔴</div><div style="font-size:16px;font-weight:700;color:var(--red)">Low Battery Alert!</div><div style="font-size:36px;font-weight:700;color:var(--red);margin:8px 0">25%</div><div style="font-size:12px;color:var(--red)">Est. range: ~96 km</div></div>' +
+      '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">NEAREST STATION</div><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px">⚡</span><div><div style="font-weight:700">' + st.name + '</div><div style="font-size:12px;color:var(--accent)">4.2 km · ETA 8 min</div><div style="font-size:11px;color:var(--text-muted)">' + st.batteriesReady + ' batteries ready</div></div></div></div>' +
+      '<button style="width:100%;padding:14px;background:var(--accent);color:white;border:none;border-radius:12px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;margin-bottom:8px">⚡ Book Now</button>' +
+      '<button style="width:100%;padding:12px;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);border-radius:12px;font-size:14px;font-family:inherit;cursor:pointer">🗺️ Navigate</button>';
+    if (scene===3) return '<div class="alert-banner green" style="margin-bottom:14px">✅ Booked! Queue #2</div>' +
+      '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">NAVIGATING TO</div><div style="font-weight:700;font-size:16px;margin-bottom:4px">⚡ ' + st.name + '</div><div style="font-size:13px;color:var(--accent)">4.2 km · ETA 8 min</div></div>' +
+      '<div style="background:var(--accent-dim);border:1px solid var(--border-accent);border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-size:11px;color:var(--accent);margin-bottom:6px">BOOKING DETAILS</div>' +
+      '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px;color:var(--text-secondary)">Queue Position</span><span style="font-weight:700">#2</span></div>' +
+      '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px;color:var(--text-secondary)">Bay</span><span style="font-weight:700">Bay 1</span></div>' +
+      '<div style="display:flex;justify-content:space-between"><span style="font-size:13px;color:var(--text-secondary)">Est. cost</span><span style="font-weight:700;color:var(--accent)">฿387</span></div></div>' +
+      '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;height:140px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px">🗺️ Map Navigation View</div>';
+    if (scene===4) return '<div style="text-align:center;margin-bottom:16px"><div style="font-size:13px;font-weight:700;color:var(--amber);margin-bottom:8px">SWAP IN PROGRESS</div><div style="font-size:48px;font-weight:700;color:var(--text-primary);font-family:monospace">04:12</div><div style="font-size:12px;color:var(--text-muted)">Please stay in vehicle</div></div>' +
+      '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">NEW BATTERY</div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Battery ID</span><span style="font-weight:700">BAT-001</span></div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Charge Level</span><span style="font-weight:700;color:var(--accent)">95%</span></div><div style="display:flex;justify-content:space-between"><span>Health (SOH)</span><span style="font-weight:700;color:var(--accent)">90%</span></div></div>' +
+      '<div class="alert-banner amber">🚜 Forklift operator active at Bay 1</div>';
+    if (scene===5) return '<div style="text-align:center;padding:20px 0 16px"><div style="font-size:56px;margin-bottom:8px">✅</div><div style="font-size:18px;font-weight:700;color:var(--accent)">Swap Complete!</div><div style="font-size:13px;color:var(--text-secondary);margin-top:4px">Duration: 4:12</div></div>' +
+      '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;color:var(--text-secondary)">New Battery</span><span style="font-weight:700;color:var(--accent)">95% 🟢</span></div><div class="bat-bar" style="height:10px;margin:8px 0"><div class="bat-fill high" style="width:95%"></div></div><div style="font-size:12px;color:var(--text-secondary)">Est. range: ~365 km</div></div>' +
+      '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">RECEIPT</div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px">Net kWh</span><span class="mono">185.25 kWh</span></div><div style="display:flex;justify-content:space-between"><span style="font-size:13px">Charged</span><span style="font-weight:700;font-size:16px">฿387</span></div></div>' +
+      '<button style="width:100%;padding:12px;background:var(--accent);color:white;border:none;border-radius:12px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">🚛 Continue Route</button>';
+    return '<div class="alert-banner red" style="margin-bottom:14px">⚠️ Out-of-Network Station</div>' +
+      '<div style="background:var(--red-dim);border:2px solid var(--red);border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">PENALTY APPLIED</div>' +
+      '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px">Normal rate</span><span class="mono">฿387</span></div>' +
+      '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px;color:var(--red)">Out-of-network penalty</span><span class="mono" style="color:var(--red)">+฿193</span></div>' +
+      '<div style="border-top:1px solid var(--red);margin:8px 0;padding-top:8px;display:flex;justify-content:space-between"><span style="font-weight:700">Total charged</span><span style="font-weight:700;font-size:18px;color:var(--red)">฿580</span></div></div>' +
+      '<div style="font-size:12px;color:var(--text-muted);text-align:center">Nearest in-network: LCB Station (4.2 km)</div>';
+  },
+});
+
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function() { BaaSApp.init(); });
+</script>
+</body>
+</html>
